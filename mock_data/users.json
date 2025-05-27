@@ -1,0 +1,20 @@
+{
+  "users": [
+    {
+      "id": "user_1",
+      "name": "John Doe",
+      "email": "john@example.com",
+      "isEmailVerified": true,
+      "createdAt": "2024-02-20T10:00:00Z",
+      "updatedAt": "2024-02-20T10:00:00Z"
+    },
+    {
+      "id": "user_2",
+      "name": "Jane Smith",
+      "email": "jane@example.com",
+      "isEmailVerified": true,
+      "createdAt": "2024-02-20T11:00:00Z",
+      "updatedAt": "2024-02-20T11:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "eventTypes": [
+    {
+      "id": "event_1",
+      "creatorId": "user_1",
+      "name": "30 Minute Meeting",
+      "duration": 30,
+      "location": "Zoom",
+      "description": "A quick 30-minute meeting to discuss your needs.",
+      "slug": "30min-meeting",
+      "createdAt": "2024-02-20T10:30:00Z",
+      "updatedAt": "2024-02-20T10:30:00Z"
+    },
+    {
+      "id": "event_2",
+      "creatorId": "user_1",
+      "name": "1 Hour Consultation",
+      "duration": 60,
+      "location": "Google Meet",
+      "description": "An in-depth consultation session.",
+      "slug": "1hour-consultation",
+      "createdAt": "2024-02-20T10:35:00Z",
+      "updatedAt": "2024-02-20T10:35:00Z"
+    }
+  ]
+}

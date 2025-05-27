@@ -1,0 +1,63 @@
+# Calendly MVP with Next.js and Mock Data
+
+This document outlines the tasks to create a Minimum Viable Product (MVP) similar to Calendly, using Next.js for the frontend and mock JSON data to simulate backend functionalities.
+
+## Task Checklist
+
+- [ ] 1. Outline MVP Requirements and Features for Next.js MVP:
+    - [ ] Define user stories for creators and bookers.
+    - [ ] Detail authentication flows (email/password, Google social login).
+    - [ ] Specify calendar creation and management features.
+    - [ ] Detail the booking process from the booker's perspective.
+    - [ ] Define the structure for shareable booking links.
+    - [ ] Outline how Google Calendar integration will be mocked.
+- [ ] 2. Design Mock JSON Data Structures for All Core Entities:
+    - [ ] Define JSON structure for Users (creators, bookers).
+    - [ ] Define JSON structure for Events/Meetings (created by creators).
+    - [ ] Define JSON structure for Availabilities (set by creators for events).
+    - [ ] Define JSON structure for Bookings (made by bookers).
+    - [ ] Ensure structures are suitable for future migration to a Laravel API.
+- [ ] 3. Initialize Next.js Frontend Project and Setup Mock Data:
+    - [ ] Use `create_nextjs_app` to initialize the project.
+    - [ ] Create a `data` or `mockApi` directory for JSON files.
+    - [ ] Implement utility functions to read/write (simulate) mock data.
+- [ ] 4. Implement Email Registration and Confirmation UI with Mock Data:
+    - [ ] Create registration form (email, password).
+    - [ ] Simulate email confirmation (e.g., update a `isEmailVerified` flag in mock user data).
+    - [ ] Create login form (email, password).
+    - [ ] Implement client-side validation.
+    - [ ] Manage user sessions (e.g., using localStorage or context API).
+- [ ] 5. Implement Google Social Login UI with Mock Data:
+    - [ ] Create a "Login with Google" button.
+    - [ ] Simulate Google OAuth flow (no actual Google API calls for MVP).
+    - [ ] On successful mock authentication, create/retrieve user from mock data.
+- [ ] 6. Develop Calendar Creation and Booking UI with Mock Data:
+    - [ ] **Creator View:**
+        - [ ] UI for creating a new event type (name, duration, location - mock, availability rules).
+        - [ ] UI to define availability slots (days of the week, time ranges).
+        - [ ] Display a list of created event types.
+    - [ ] **Booker View (Public Booking Page):**
+        - [ ] Display event details (name, duration, creator info).
+        - [ ] Calendar view to select a date.
+        - [ ] Display available time slots for the selected date based on creator's availability and existing mock bookings.
+        - [ ] Form for booker to enter their details (name, email).
+        - [ ] Confirmation screen after booking.
+- [x] 7. Implement Calendar Sharing and Booking Link UI with Mock Data:
+    - [x] For creators, display the shareable link after event creation (e.g., `/username/event-slug`) on the dashboard.
+    - [x] Next.js dynamic routing handles these links (`/book/[username]/[eventSlug]`).
+    - [x] Booking page correctly loads event details based on link parameters using mock data (`/api/mock/event-types/by-slug`).
+- [ ] 8. Simulate Google Calendar Integration for Booking:
+    - [ ] When a booking is made, simulate adding an event to Google Calendar by updating mock booking data with a `googleCalendarEventId` (mocked).
+    - [ ] No actual Google Calendar API calls in this phase.
+- [x] 9. Validate MVP Flows Using Mock Data:
+    - [x] Test user registration (email) and login.
+    - [x] Test mock Google social login.
+    - [x] Test event creation by a creator.
+    - [x] Test sharing and accessing the booking link.
+    - [x] Test the booking process by a booker.
+    - [x] Verify that mock data is updated correctly for all actions.
+- [ ] 10. Report and Send Next.js MVP and Mock JSON to User:
+    - [ ] Prepare a summary of the implemented features.
+    - [ ] Package the Next.js project (including mock data files).
+    - [ ] Provide instructions on how to run the project locally.
+    - [ ] Send the package and documentation to the user.
