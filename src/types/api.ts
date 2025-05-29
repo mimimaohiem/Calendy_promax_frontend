@@ -2,7 +2,8 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  email_verified_at: string | null;
+  avatar?: string;
+  google_id?: string;
   created_at: string;
   updated_at: string;
 }
@@ -14,13 +15,8 @@ export interface EventType {
   slug: string;
   duration: number;
   location: string;
-  description: string | null;
-  availability_rules: {
-    [key: string]: {
-      start: string;
-      end: string;
-    }[];
-  };
+  description?: string;
+  availability_rules: any;
   created_at: string;
   updated_at: string;
 }
@@ -29,15 +25,11 @@ export interface Booking {
   id: number;
   event_type_id: number;
   creator_id: number;
-  booker_name: string;
-  booker_email: string;
   selected_date: string;
   selected_time: string;
-  status: 'confirmed' | 'cancelled' | 'rescheduled';
+  status: 'pending' | 'confirmed' | 'cancelled' | 'rescheduled';
   created_at: string;
   updated_at: string;
-  event_type?: EventType;
-  creator?: User;
 }
 
 export interface LoginRequest {
@@ -49,7 +41,6 @@ export interface RegisterRequest {
   name: string;
   email: string;
   password: string;
-  confirm_password: string;
 }
 
 export interface CreateEventTypeRequest {
@@ -57,25 +48,26 @@ export interface CreateEventTypeRequest {
   duration: number;
   location: string;
   description?: string;
-  availability_rules: {
-    [key: string]: {
-      start: string;
-      end: string;
-    }[];
-  };
+  availability_rules: any;
 }
 
 export interface CreateBookingRequest {
   event_type_id: number;
-  booker_name: string;
-  booker_email: string;
   selected_date: string;
   selected_time: string;
 }
 
-export interface ApiResponse<T> {
+export interface ApiResponse<T = any> {
   status: 'success' | 'error';
-  message: string;
+  message?: string;
   data?: T;
-  errors?: Record<string, string[]>;
+}
+
+export interface GoogleLoginResponse {
+  url: string;
+}
+
+export interface GoogleCallbackResponse {
+  token: string;
+  user: User;
 } 

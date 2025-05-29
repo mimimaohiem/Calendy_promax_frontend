@@ -2,7 +2,16 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 // Add paths that should be accessible without authentication
-const publicPaths = ['/login', '/register', '/', '/book'];
+const publicPaths = [
+  '/login',
+  '/register',
+  '/',
+  '/book',
+  '/auth/google',
+  '/auth/google/callback',
+  '/api/auth/google',
+  '/api/auth/google/callback'
+];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
