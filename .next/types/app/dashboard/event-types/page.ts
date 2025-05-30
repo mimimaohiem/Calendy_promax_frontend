@@ -1,4 +1,4 @@
-// File: C:\Users\MSII\Desktop\Calendy-Plus\frontend\app\dashboard\event-types\page.tsx
+// File: /Users/danny/Desktop/outsource/Calendy/Calendy-promax_frontend/app/dashboard/event-types/page.tsx
 import * as entry from '../../../../../app/dashboard/event-types/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

@@ -1,4 +1,4 @@
-// File: C:\Users\MSII\Desktop\Calendy-Plus\frontend\app\auth\layout.tsx
+// File: /Users/danny/Desktop/outsource/Calendy/Calendy-promax_frontend/app/auth/layout.tsx
 import * as entry from '../../../../app/auth/layout.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

@@ -1,17 +1,17 @@
 {
   "/_not-found": "app/_not-found.js",
-  "/(auth)/login/page": "app/(auth)/login/page.js",
   "/(auth)/register/page": "app/(auth)/register/page.js",
+  "/(auth)/login/page": "app/(auth)/login/page.js",
   "/book/[slug]/page": "app/book/[slug]/page.js",
-  "/page": "app/page.js",
   "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/page": "app/page.js",
   "/auth/google/callback/page": "app/auth/google/callback/page.js",
   "/auth/login/page": "app/auth/login/page.js",
   "/auth/register/page": "app/auth/register/page.js",
   "/dashboard/availability/page": "app/dashboard/availability/page.js",
-  "/dashboard/bookings/page": "app/dashboard/bookings/page.js",
   "/dashboard/bookings/[id]/page": "app/dashboard/bookings/[id]/page.js",
+  "/dashboard/bookings/page": "app/dashboard/bookings/page.js",
+  "/dashboard/event-types/[id]/page": "app/dashboard/event-types/[id]/page.js",
   "/dashboard/event-types/page": "app/dashboard/event-types/page.js",
-  "/dashboard/page": "app/dashboard/page.js",
-  "/dashboard/event-types/[id]/page": "app/dashboard/event-types/[id]/page.js"
+  "/dashboard/page": "app/dashboard/page.js"
 }

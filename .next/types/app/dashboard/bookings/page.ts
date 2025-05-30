@@ -1,4 +1,4 @@
-// File: C:\Users\MSII\Desktop\Calendy-Plus\frontend\app\dashboard\bookings\page.tsx
+// File: /Users/danny/Desktop/outsource/Calendy/Calendy-promax_frontend/app/dashboard/bookings/page.tsx
 import * as entry from '../../../../../app/dashboard/bookings/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

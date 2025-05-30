@@ -1,4 +1,4 @@
-// File: C:\Users\MSII\Desktop\Calendy-Plus\frontend\app\auth\google\callback\page.tsx
+// File: /Users/danny/Desktop/outsource/Calendy/Calendy-promax_frontend/app/auth/google/callback/page.tsx
 import * as entry from '../../../../../../app/auth/google/callback/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 
