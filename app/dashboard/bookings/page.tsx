@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { bookingApi } from '@/lib/api';
 import { Booking } from '@/types/api';
 import { Loading } from '@/components/common';
@@ -22,9 +22,13 @@ export default function BookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const isFirstRender = useRef(true);
 
   useEffect(() => {
-    loadBookings();
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      loadBookings();
+    }
   }, []);
 
   const loadBookings = async () => {
@@ -48,12 +52,8 @@ export default function BookingsPage() {
     if (!confirm('Are you sure you want to delete this booking?')) return;
 
     try {
-      const res = await bookingApi.delete(id);
-      if (res.status === 'success') {
-        setBookings(prev => prev.filter(booking => booking.id !== id));
-      } else {
-        setError('Failed to delete booking');
-      }
+      await bookingApi.delete(id);
+      setBookings(prev => prev.filter(booking => booking.id !== id));
     } catch (error) {
       console.error('Failed to delete booking:', error);
       setError('Failed to delete booking');
@@ -117,7 +117,7 @@ export default function BookingsPage() {
                   <tr key={booking.id}>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900">
-                        {booking.event_type?.name || 'N/A'}
+                        {booking.event_type_id || 'N/A'}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

@@ -25,6 +25,8 @@ export interface Booking {
   id: number;
   event_type_id: number;
   creator_id: number;
+  booker_name: string;
+  booker_email: string;
   selected_date: string;
   selected_time: string;
   status: 'pending' | 'confirmed' | 'cancelled' | 'rescheduled';

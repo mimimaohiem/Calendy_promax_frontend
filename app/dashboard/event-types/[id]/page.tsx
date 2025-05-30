@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { eventTypeApi, availabilityApi } from '@/lib/api';
@@ -31,7 +31,7 @@ const daysOfWeek = [
 
 export default function EventTypePage({ params }: { params: { id: string } }) {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
@@ -57,17 +57,30 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     startTime: '',
     endTime: '',
   });
+  const isFirstRender = useRef(true);
 
   const isNew = params.id === 'new';
 
+  // Add debug effect for user data
   useEffect(() => {
-    loadAvailability();
-    if (!isNew) {
-      loadEventType();
-    } else {
-      setIsLoading(false);
+    console.log('Auth state:', { user, authLoading });
+  }, [user, authLoading]);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      console.log('Initial load - User:', user);
+      Promise.all([loadEventType(), loadAvailability()]);
     }
   }, [params.id]);
+
+  // Add effect to handle auth loading state
+  useEffect(() => {
+    if (!authLoading && !user) {
+      console.log('No user found after auth loading');
+      router.push('/login');
+    }
+  }, [authLoading, user, router]);
 
   const loadAvailability = async () => {
     try {
@@ -99,6 +112,11 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
   };
 
   const loadEventType = async () => {
+    if (isNew) {
+      setIsLoading(false);
+      return;
+    }
+
     try {
       const eventTypeRes = await eventTypeApi.getOne(Number(params.id));
       if (eventTypeRes.status === 'success' && eventTypeRes.data) {
@@ -233,7 +251,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
               {/* Event Info */}
               <div className="flex-1 p-6 border-r border-gray-100">
                 <div className="mb-4">
-                  <div className="text-gray-700 font-medium">Tien Nguyen</div>
+                  <div className="text-gray-700 font-medium">{user?.name || 'Loading...'}</div>
                   <div className="text-2xl font-bold mt-1">{formData.name || 'New Meeting'}</div>
                   <div className="flex items-center gap-2 text-gray-500 mt-2">
                     <span>🕒 {formData.duration} min</span>
@@ -441,7 +459,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                   <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-gray-200 text-gray-700 font-bold">
                     {user?.name?.[0] || 'T'}
                   </span>
-                  <span>{user?.name || 'Tien Nguyen (you)'}</span>
+                  <span>{user?.name}</span>
                 </div>
               </CardContent>
             </Card>

@@ -7,8 +7,10 @@ import { EventType } from '@/types/api';
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/common';
 import { Loading } from '@/components/common';
 import { Comic_Neue } from 'next/font/google';
+import { useRouter } from 'next/navigation';
 
 export default function EventTypesPage() {
+  const router = useRouter();
   const { user } = useAuth();
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -59,7 +61,7 @@ export default function EventTypesPage() {
             Create and manage your event types
           </p>
         </div>
-        <Button onClick={() => window.location.href = '/dashboard/event-types/new'}>
+        <Button onClick={() => router.push('/dashboard/event-types/new')}>
           Create New Event Type
         </Button>
       </div>
@@ -91,7 +93,7 @@ export default function EventTypesPage() {
                         </span>
                         <Button
                           variant="secondary"
-                          onClick={() => window.location.href = `/dashboard/event-types/${eventType.id}`}
+                          onClick={() => router.push(`/dashboard/event-types/${eventType.id}`)}
                         >
                           Edit
                         </Button>

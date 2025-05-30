@@ -32,6 +32,11 @@ interface TimeSlot {
   isAvailable: boolean;
 }
 
+interface AvailabilityRule {
+  start: string;
+  end: string;
+}
+
 const LoadingTimeSlot = () => (
   <div className="animate-pulse">
     <div className="h-10 bg-gray-200 rounded-md"></div>
@@ -85,6 +90,7 @@ export default function BookingPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [availableTimeSlots, setAvailableTimeSlots] = useState<TimeSlot[]>([]);
   const loadingRef = useRef(false);
+  const isFirstRender = useRef(true);
   const [formData, setFormData] = useState<BookingFormData>({
     booker_name: '',
     booker_email: '',
@@ -107,11 +113,14 @@ export default function BookingPage() {
   });
 
   useEffect(() => {
-    loadEventType();
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      loadEventType();
+    }
   }, [params.slug]);
 
   useEffect(() => {
-    if (selectedDate && eventType && !loadingRef.current) {
+    if (selectedDate && eventType && !loadingRef.current && !isFirstRender.current) {
       loadBookings();
     }
   }, [selectedDate, eventType?.id]);
@@ -162,7 +171,7 @@ export default function BookingPage() {
     if (!eventType || !selectedDate) return;
 
     const dayOfWeek = selectedDate.getDay();
-    const dayRules = eventType.availability_rules[dayOfWeek];
+    const dayRules = (eventType.availability_rules as { [key: number]: AvailabilityRule[] })[dayOfWeek];
     if (!dayRules) return;
 
     const slots: TimeSlot[] = [];
@@ -173,7 +182,7 @@ export default function BookingPage() {
       )
     );
 
-    dayRules.forEach(rule => {
+    dayRules.forEach((rule: AvailabilityRule) => {
       const [startHour, startMinute] = rule.start.split(':').map(Number);
       const [endHour, endMinute] = rule.end.split(':').map(Number);
       
@@ -225,7 +234,7 @@ export default function BookingPage() {
     if (checkDate < today) return false;
     
     // Check if the day is in the availability rules
-    const dayRules = eventType.availability_rules[dayOfWeek];
+    const dayRules = (eventType.availability_rules as { [key: number]: AvailabilityRule[] })[dayOfWeek];
     return dayRules && dayRules.length > 0;
   };
 

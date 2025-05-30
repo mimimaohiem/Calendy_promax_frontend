@@ -1,17 +1,22 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { setCookie, deleteCookie } from 'cookies-next';
 
-export default function GoogleCallbackPage() {
+function GoogleCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { handleSocialLogin } = useAuth();
+  const [isProcessing, setIsProcessing] = useState(false);
 
   useEffect(() => {
     const handleCallback = async () => {
+      // Prevent multiple executions
+      if (isProcessing) return;
+      setIsProcessing(true);
+
       try {
         const token = searchParams.get('token');
         const userData = searchParams.get('user');
@@ -30,8 +35,9 @@ export default function GoogleCallbackPage() {
         }
 
         try {
-          // Decode user data from base64
-          const user = JSON.parse(atob(userData));
+          // Decode user data from base64 and handle URL encoding
+          const decodedUserData = decodeURIComponent(userData);
+          const user = JSON.parse(atob(decodedUserData));
           console.log('Decoded user data:', user);
 
           // Use handleSocialLogin to set both token and user data
@@ -48,7 +54,7 @@ export default function GoogleCallbackPage() {
     };
 
     handleCallback();
-  }, [searchParams, handleSocialLogin, router]);
+  }, []); // Empty dependency array to run only once
 
   return (
     <div className="flex h-screen items-center justify-center">
@@ -57,5 +63,13 @@ export default function GoogleCallbackPage() {
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
       </div>
     </div>
+  );
+}
+
+export default function GoogleCallbackPage() {
+  return (
+    <Suspense>
+      <GoogleCallbackContent />
+    </Suspense>
   );
 } 

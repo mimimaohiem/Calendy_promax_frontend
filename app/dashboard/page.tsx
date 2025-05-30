@@ -116,7 +116,7 @@ export default function DashboardPage() {
               {bookings.slice(0, 5).map((booking) => (
                 <div key={booking.id} className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
                   <div>
-                    <div className="font-medium">{booking.event_type?.name || 'N/A'}</div>
+                    <div className="font-medium">{booking.event_type_id || 'N/A'}</div>
                     <div className="text-sm text-gray-500">
                       {booking.booker_name} ({booking.booker_email})
                     </div>
