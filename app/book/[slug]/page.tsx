@@ -170,72 +170,245 @@ export default function BookingPage() {
   const calculateAvailableTimeSlots = (existingBookings: Booking[]) => {
     if (!eventType || !selectedDate) return;
 
-    const dayOfWeek = selectedDate.getDay();
-    const dayRules = (eventType.availability_rules as { [key: number]: AvailabilityRule[] })[dayOfWeek];
-    if (!dayRules) return;
+    const availabilityRules = eventType.availability_rules as {
+      weekly: Array<{
+        day: number;
+        available: boolean;
+        ranges: Array<{ start: string; end: string }>;
+      }>;
+      date_specific: Array<{
+        date: string;
+        ranges: Array<{ start: string; end: string }>;
+      }>;
+      holidays: string[];
+      timezone: string;
+    };
 
-    const slots: TimeSlot[] = [];
-    // Convert booked times to HH:mm format for comparison
+    // Get event type timezone or use local timezone as fallback
+    const eventTimezone = availabilityRules.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    // Create a formatter for YYYY-MM-DD in the target timezone
+    const formatter = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: eventTimezone });
+
+    // Format the selected date to YYYY-MM-DD in the event type's timezone for consistency
+    const selectedDateString = formatter.format(selectedDate);
+    const dayOfWeek = selectedDate.getDay(); // Keep local day of week for weekly rules
+
+    console.log(`calculateAvailableTimeSlots for date: ${selectedDateString}, dayOfWeek: ${dayOfWeek}, timezone: ${eventTimezone}`);
+    console.log('Availability rules:', availabilityRules);
+
+    // Convert booked times to HH:mm format for comparison (assuming booked times are stored in a consistent format)
     const bookedTimes = new Set(
       existingBookings.map(booking => 
         booking.selected_time.substring(0, 5) // Convert "10:00:00" to "10:00"
       )
     );
 
-    dayRules.forEach((rule: AvailabilityRule) => {
-      const [startHour, startMinute] = rule.start.split(':').map(Number);
-      const [endHour, endMinute] = rule.end.split(':').map(Number);
+    let timeRanges: Array<{ start: string; end: string }> = [];
+
+    // Check if it's a holiday (compare with formatted selected date string)
+    if (availabilityRules.holidays.includes(selectedDateString)) {
+      console.log(`Match found in holidays for ${selectedDateString}`);
+      // For holidays, use the full day range
+      timeRanges = [{ start: '00:00', end: '23:59' }];
+    } else {
+      // Check if there's a date-specific override (compare with formatted selected date string)
+      const dateSpecific = availabilityRules.date_specific.find(d => {
+        console.log(`Comparing date_specific rule date ${d.date} with selected date ${selectedDateString}`);
+        return d.date === selectedDateString;
+      });
+      if (dateSpecific) {
+        console.log('Match found in date_specific:', dateSpecific);
+        timeRanges = dateSpecific.ranges;
+      } else {
+        // Use weekly availability
+        const weeklyDay = availabilityRules.weekly.find(w => w.day === dayOfWeek);
+         console.log(`No date_specific or holiday match, checking weekly for dayOfWeek ${dayOfWeek}:`, weeklyDay);
+        if (weeklyDay?.available) {
+          timeRanges = weeklyDay.ranges;
+        }
+      }
+    }
+
+    console.log('Using time ranges for slot generation:', timeRanges);
+
+    const slots: TimeSlot[] = [];
+
+    timeRanges.forEach(range => {
+      const [startHour, startMinute] = range.start.split(':').map(Number);
+      const [endHour, endMinute] = range.end.split(':').map(Number);
       
-      const startTime = new Date();
-      startTime.setHours(startHour, startMinute, 0);
-      
-      const endTime = new Date();
-      endTime.setHours(endHour, endMinute, 0);
+      // Create Date objects for comparison in the target timezone
+      // We need to be careful here to create Date objects that represent the times
+      // within the *selected day* in the *event's timezone*. 
+      // Constructing with YYYY-MM-DDTHH:mm:ss in the target timezone is tricky.
+      // A simpler approach is to work with time components and compare times relative to the day.
 
-      // Create slots based on duration
-      while (startTime < endTime) {
-        const slotStart = startTime.toTimeString().slice(0, 5);
-        const slotEnd = new Date(startTime.getTime() + eventType.duration * 60000)
-          .toTimeString()
-          .slice(0, 5);
+       // For slot generation, let's stick to simple time strings and compare
+       // within the bounds of the range for the *current* day.
 
-        // Check if this slot overlaps with any booked time
-        const isAvailable = !bookedTimes.has(slotStart) && 
-          new Date(`2000-01-01T${slotEnd}`) <= endTime;
+       const rangeStartTime = new Date(`2000-01-01T${range.start}:00`);
+       const rangeEndTime = new Date(`2000-01-01T${range.end}:00`);
 
-        // Only add the slot if it's within the available time range
-        if (new Date(`2000-01-01T${slotStart}`) >= new Date(`2000-01-01T${rule.start}`) &&
-            new Date(`2000-01-01T${slotEnd}`) <= new Date(`2000-01-01T${rule.end}`)) {
-          slots.push({
-            start: slotStart,
-            end: slotEnd,
-            isAvailable,
-          });
+       let slotStartTime = new Date(`2000-01-01T${range.start}:00`);
+
+       // Adjust start time to be at least 15 minutes from now if selecting today
+      const now = new Date();
+      // Need to get 'now' in the event's timezone to compare correctly
+      const nowInEventTimezone = new Date(now.toLocaleString('en-CA', { timeZone: eventTimezone }));
+      const gracePeriodInEventTimezone = new Date(nowInEventTimezone.getTime() + 15 * 60000);
+
+      // Only apply grace period if the selected date is today in the event timezone
+      const todayInEventTimezoneString = formatter.format(now);
+
+      if (selectedDateString === todayInEventTimezoneString) {
+         // Compare times only
+         const slotStartTimeToday = new Date(`2000-01-01T${slotStartTime.toTimeString().slice(0, 8)}`); // Get time part only
+         const gracePeriodTimeToday = new Date(`2000-01-01T${gracePeriodInEventTimezone.toTimeString().slice(0, 8)}`); // Get time part only
+
+
+         if (slotStartTimeToday < gracePeriodTimeToday) {
+            // Find the next 15-minute increment after the grace period time
+            const nextSlotTimeToday = new Date(gracePeriodTimeToday);
+            const minutes = nextSlotTimeToday.getMinutes();
+            const remainder = minutes % 15;
+            if (remainder > 0) {
+              nextSlotTimeToday.setMinutes(minutes + (15 - remainder));
+            }
+            nextSlotTimeToday.setSeconds(0, 0);
+
+            // If the calculated next slot time is after the original slot start time for today, update slotStartTime
+             if (nextSlotTimeToday > slotStartTimeToday) {
+                // Update slotStartTime to the new time, keeping the date part arbitrary (e.g., 2000-01-01)
+                 slotStartTime = new Date(`2000-01-01T${nextSlotTimeToday.toTimeString().slice(0, 5)}:00`);
+             }
+         }
+      }
+
+
+      while (slotStartTime < rangeEndTime) {
+        const slotEndTime = new Date(slotStartTime.getTime() + eventType.duration * 60000);
+
+        // Ensure the slot end time is within the range end time
+        if (slotEndTime > rangeEndTime) {
+          break; // Stop generating slots for this range
         }
 
+        const slotStartString = slotStartTime.toTimeString().slice(0, 5);
+        const slotEndString = slotEndTime.toTimeString().slice(0, 5);
+
+        // Check if this slot overlaps with any booked time
+        const isAvailable = !bookedTimes.has(slotStartString);
+
+        slots.push({
+          start: slotStartString,
+          end: slotEndString,
+          isAvailable,
+        });
+
         // Move to next slot (increment by 15 minutes)
-        startTime.setMinutes(startTime.getMinutes() + 15);
+        slotStartTime.setMinutes(slotStartTime.getMinutes() + 15);
       }
     });
 
     // Sort slots by start time
     slots.sort((a, b) => a.start.localeCompare(b.start));
+    console.log('Generated slots:', slots);
     setAvailableTimeSlots(slots);
+  };
+
+  const calculateEndTime = (startTime: string) => {
+    if (!eventType || !startTime) return '';
+    
+    const [hours, minutes] = startTime.split(':').map(Number);
+    const startDate = new Date();
+    startDate.setHours(hours, minutes);
+    
+    const endDate = new Date(startDate.getTime() + eventType.duration * 60000);
+    return endDate.toTimeString().slice(0, 5);
+  };
+
+  // Add this function to format timezone display
+  const formatTimezone = (timezone: string) => {
+    try {
+      const date = new Date();
+      const formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone,
+        timeZoneName: 'short'
+      });
+      return formatter.format(date).split(' ').pop() || timezone;
+    } catch (error) {
+      return timezone;
+    }
   };
 
   const isDayAvailable = (day: number, dayOfWeek: number, date: Date) => {
     if (!eventType?.availability_rules) return false;
-    
-    // Check if the day is in the past
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const checkDate = new Date(date);
-    checkDate.setHours(0, 0, 0, 0);
-    if (checkDate < today) return false;
-    
-    // Check if the day is in the availability rules
-    const dayRules = (eventType.availability_rules as { [key: number]: AvailabilityRule[] })[dayOfWeek];
-    return dayRules && dayRules.length > 0;
+
+    const availabilityRules = eventType.availability_rules as {
+      weekly: Array<{
+        day: number;
+        available: boolean;
+        ranges: Array<{ start: string; end: string }>;
+      }>;
+      date_specific: Array<{
+        date: string;
+        ranges: Array<{ start: string; end: string }>;
+      }>;
+      holidays: string[];
+      timezone: string;
+    };
+
+    // Get event type timezone or use local timezone as fallback
+    const eventTimezone = availabilityRules.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    // Create a formatter for YYYY-MM-DD in the target timezone
+    const formatter = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: eventTimezone });
+
+    // Format the input date to YYYY-MM-DD in the target timezone for comparison
+    const checkDateString = formatter.format(date);
+
+    // Format today's date to YYYY-MM-DD in the target timezone for comparison
+    const todayString = formatter.format(new Date());
+
+    console.log(`Checking availability for day ${day} (formatted: ${checkDateString}), dayOfWeek: ${dayOfWeek}`);
+    console.log(`Comparing formatted date ${checkDateString} with today ${todayString} in timezone ${eventTimezone}`);
+
+
+    // Check if the day is in the past (compare formatted YYYY-MM-DD strings)
+    if (checkDateString < todayString) {
+      console.log('Day is in the past, not available');
+      return false;
+    }
+
+    console.log('Availability rules:', availabilityRules);
+
+    // Check if it's a holiday (compare with formatted YYYY-MM-DD string)
+    if (availabilityRules.holidays.includes(checkDateString)) {
+      console.log('Found holiday, available');
+      return true; // Holidays are fully available
+    }
+
+    // Check if there's a date-specific override (compare with formatted YYYY-MM-DD string)
+    const dateSpecific = availabilityRules.date_specific.find(d => {
+      console.log('Comparing date specific rule date:', { ruleDate: d.date, checkDateString });
+      return d.date === checkDateString;
+    });
+
+    if (dateSpecific) {
+      console.log('Found date specific rule:', dateSpecific);
+      const isAvailable = dateSpecific.ranges.length > 0;
+      console.log('Date specific availability:', isAvailable);
+      return isAvailable;
+    }
+
+    // Check weekly availability (using local day of week)
+    const weeklyDay = availabilityRules.weekly.find(w => w.day === dayOfWeek);
+    console.log('Weekly rule for day of week', dayOfWeek, ':', weeklyDay);
+
+    const isAvailable = weeklyDay?.available || false;
+    console.log('Weekly availability:', isAvailable);
+    return isAvailable;
   };
 
   const handleDateSelect = (date: Date) => {
@@ -294,17 +467,6 @@ export default function BookingPage() {
       ...prev,
       [name]: value,
     }));
-  };
-
-  const calculateEndTime = (startTime: string) => {
-    if (!eventType || !startTime) return '';
-    
-    const [hours, minutes] = startTime.split(':').map(Number);
-    const startDate = new Date();
-    startDate.setHours(hours, minutes);
-    
-    const endDate = new Date(startDate.getTime() + eventType.duration * 60000);
-    return endDate.toTimeString().slice(0, 5);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -486,13 +648,9 @@ export default function BookingPage() {
                       { length: getDaysInMonth(currentMonth) },
                       (_, i) => {
                         const day = i + 1;
-                        const date = new Date(
-                          currentMonth.getFullYear(),
-                          currentMonth.getMonth(),
-                          day
-                        );
-                        date.setHours(0, 0, 0, 0);
-                        const dayOfWeek = date.getDay();
+                        // Create date object using UTC to avoid timezone issues affecting date
+                        const date = new Date(Date.UTC(currentMonth.getFullYear(), currentMonth.getMonth(), day));
+                        const dayOfWeek = date.getUTCDay(); // Use UTC day of week
                         const isAvailable = isDayAvailable(day, dayOfWeek, date);
                         const isSelected = selectedDate && 
                           selectedDate.getDate() === day &&
@@ -524,7 +682,10 @@ export default function BookingPage() {
                     )}
                   </div>
                   <div className="mt-4 text-xs text-gray-500 text-center">
-                    Time zone<br />Indochina Time (10:09)
+                    Time zone<br />
+                    {eventType.availability_rules?.timezone ? 
+                      formatTimezone(eventType.availability_rules.timezone) : 
+                      'Indochina Time (10:09)'}
                   </div>
                 </div>
                 {selectedDate && (
@@ -627,7 +788,7 @@ export default function BookingPage() {
               />
               {selectedDate && (
                 <div className="text-sm text-gray-600">
-                  Selected Date: {selectedDate.toLocaleDateString()}
+                  Selected Date: {selectedDate.toLocaleDateString('vi-VN')}
                 </div>
               )}
               {selectedTime && !isCustomTime && (

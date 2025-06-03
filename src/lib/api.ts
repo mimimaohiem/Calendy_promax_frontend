@@ -8,22 +8,34 @@ const api = axios.create({
     'Content-Type': 'application/json',
     'Accept': 'application/json',
   },
-  withCredentials: true
+  withCredentials: false
 });
 console.log();
 // Add token to requests if it exists
 api.interceptors.request.use((config) => {
   // Always get the latest token from cookie
   const token = getCookie('token');
-  console.log('API Request Interceptor - Current Token:', token);
+  const allCookies = document.cookie;
+  
+  console.log('=== API Request Details ===');
+  console.log('URL:', config.url);
+  console.log('Method:', config.method);
+  console.log('Current Token from Cookie:', token);
+  console.log('All Cookies:', allCookies);
+  console.log('Request Headers:', config.headers);
+  console.log('Authorization Header:', config.headers.Authorization);
+  console.log('Request Data:', config.data);
+  console.log('=======================');
   
   if (token) {
     // Clear any existing Authorization header
     delete config.headers.Authorization;
     // Set new Authorization header with latest token
     config.headers.Authorization = `Bearer ${token}`;
+    console.log('Set new Authorization header:', config.headers.Authorization);
   } else {
     delete config.headers.Authorization;
+    console.log('No token found, removed Authorization header');
   }
   return config;
 });
@@ -32,11 +44,26 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => {
     // Log successful responses for debugging
-    console.log('API Response:', response.config.url, response.status);
+    console.log('=== API Response Details ===');
+    console.log('URL:', response.config.url);
+    console.log('Status:', response.status);
+    console.log('Response Headers:', response.headers);
+    console.log('Response Data:', response.data);
+    console.log('Request Headers Used:', response.config.headers);
+    console.log('Authorization Used:', response.config.headers.Authorization);
+    console.log('=======================');
     return response;
   },
   (error) => {
-    console.log('API Error:', error.config?.url, error.response?.status);
+    console.log('=== API Error Details ===');
+    console.log('URL:', error.config?.url);
+    console.log('Status:', error.response?.status);
+    console.log('Error:', error.message);
+    console.log('Request Headers Used:', error.config?.headers);
+    console.log('Authorization Used:', error.config?.headers.Authorization);
+    console.log('Response:', error.response?.data);
+    console.log('=======================');
+    
     if (error.response?.status === 401) {
       console.log('API Response Interceptor - Unauthorized');
       // Only redirect to login if we're not already on the login page
@@ -65,12 +92,19 @@ export const authApi = {
   logout: async (): Promise<void> => {
     console.log('API Request:', { url: '/logout', method: 'POST' });
     const response = await api.post('/logout');
+    
+    // Clear all auth data
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem('returnUrl');
+    localStorage.removeItem('isLinkingGoogle');
+    
+    // Clear cookies
+    deleteCookie('token');
+    deleteCookie('user');
+    
     return response.data;
   },
-  // logout: async (): Promise<void> => {
-  //   await api.post('/logout');
-  //   localStorage.removeItem('token');
-  // },
 
   getUser: async (): Promise<ApiResponse<User>> => {
     console.log('API Request: Getting user data');
@@ -81,14 +115,42 @@ export const authApi = {
 
   // Google login
   googleLogin: async (): Promise<ApiResponse<GoogleLoginResponse>> => {
-    const response = await api.get('/auth/google', { baseURL: process.env.NEXT_PUBLIC_WEB_URL || 'http://localhost/' });
-    return response.data;
+    try {
+      const response = await api.get('/auth/google/redirect');
+      return response.data;
+    } catch (error) {
+      console.error('Google login error:', error);
+      throw error;
+    }
   },
 
   // Google callback
-  googleCallback: async (params: { code: string; state: string }): Promise<ApiResponse<GoogleCallbackResponse>> => {
-    const response = await api.get('/auth/google/callback', { params, baseURL: process.env.NEXT_PUBLIC_WEB_URL || 'http://localhost/' });
+  googleCallback: async (params: { code: string; state?: string }): Promise<ApiResponse<GoogleCallbackResponse>> => {
+    try {
+      const response = await api.get('/auth/google/callback', { params });
+      return response.data;
+    } catch (error) {
+      console.error('Google callback error:', error);
+      throw error;
+    }
+  },
+
+  // Update Google information
+  updateGoogleInfo: async (data: { google_id: string; avatar?: string }): Promise<ApiResponse<User>> => {
+    console.log('API Request:', { url: '/user/google-info', method: 'POST', data });
+    const response = await api.post('/user/google-info', data);
     return response.data;
+  },
+
+  // Google link
+  googleLink: async (): Promise<ApiResponse<GoogleLoginResponse>> => {
+    try {
+      const response = await api.get('/auth/google/link/redirect');
+      return response.data;
+    } catch (error) {
+      console.error('Google link error:', error);
+      throw error;
+    }
   },
 };
 

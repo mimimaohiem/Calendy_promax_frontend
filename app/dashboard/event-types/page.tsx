@@ -8,6 +8,7 @@ import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } fro
 import { Loading } from '@/components/common';
 import { Comic_Neue } from 'next/font/google';
 import { useRouter } from 'next/navigation';
+import GoogleLinkPopup from '@/components/dashboard/GoogleLinkPopup';
 
 export default function EventTypesPage() {
   const router = useRouter();
@@ -15,6 +16,7 @@ export default function EventTypesPage() {
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showGooglePopup, setShowGooglePopup] = useState(false);
   const isFirstRender = useRef(true);
 
   useEffect(() => {
@@ -52,6 +54,14 @@ export default function EventTypesPage() {
     }
   };
 
+  const handleCreateClick = () => {
+    if (!user?.google_id) {
+      setShowGooglePopup(true);
+    } else {
+      router.push('/dashboard/event-types/new');
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -61,7 +71,7 @@ export default function EventTypesPage() {
             Create and manage your event types
           </p>
         </div>
-        <Button onClick={() => router.push('/dashboard/event-types/new')}>
+        <Button onClick={handleCreateClick}>
           Create New Event Type
         </Button>
       </div>
@@ -116,6 +126,16 @@ export default function EventTypesPage() {
             </div>
           )}
         </div>
+      )}
+
+      {showGooglePopup && (
+        <GoogleLinkPopup
+          onClose={() => setShowGooglePopup(false)}
+          onSuccess={() => {
+            setShowGooglePopup(false);
+            router.push('/dashboard/event-types/new');
+          }}
+        />
       )}
     </div>
   );

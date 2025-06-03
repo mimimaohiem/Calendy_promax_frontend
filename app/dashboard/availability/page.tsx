@@ -327,8 +327,6 @@ export default function AvailabilityPage() {
                 ))}
               </div>
               <div className="mt-2 text-xs text-gray-500">All times shown in <span className="font-medium">{timezones.find(tz => tz.value === availability.timezone)?.label}</span></div>
-              <button className="mt-6 px-6 py-2 bg-blue-600 text-white rounded font-semibold" onClick={handleSave} type="button" disabled={loading || hasAnyError}>Save</button>
-              {successMessage && <div className="mt-4 text-green-600 font-medium">{successMessage}</div>}
 
               {/* Date-specific hours section */}
               <div className="mt-10">
@@ -394,6 +392,25 @@ export default function AvailabilityPage() {
       {tab !== 'schedules' && tab !== 'holidays' && (
         <div className="text-gray-400 py-10 text-center">Coming soon</div>
       )}
+
+      {/* Save button moved outside of tabs */}
+      <div className="mt-8 border-t pt-6">
+        <div className="flex items-center justify-between">
+          <div className="text-sm text-gray-500">
+            {hasAnyError && <span className="text-red-600">Please fix any errors before saving</span>}
+          </div>
+          <button 
+            className="px-6 py-2 bg-blue-600 text-white rounded font-semibold disabled:opacity-50 disabled:cursor-not-allowed" 
+            onClick={handleSave} 
+            type="button" 
+            disabled={loading || hasAnyError}
+          >
+            Save Changes
+          </button>
+        </div>
+        {successMessage && <div className="mt-4 text-green-600 font-medium">{successMessage}</div>}
+        {error && <div className="mt-4 text-red-600 font-medium">{error}</div>}
+      </div>
     </div>
   );
 } 

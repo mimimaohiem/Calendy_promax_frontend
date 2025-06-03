@@ -155,16 +155,25 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     setIsSaving(true);
 
     try {
+      // Create availability rules based on selected days and availability data
+      const availabilityRules = {
+        weekly: daysOfWeek.map(day => ({
+          day: day.value,
+          available: formData.days.includes(day.value),
+          ranges: formData.days.includes(day.value) ? [{ start: formData.startTime, end: formData.endTime }] : []
+        })),
+        date_specific: availability?.date_specific || [],
+        holidays: availability?.holidays || [],
+        timezone: availability?.timezone || 'Asia/Bangkok'
+      };
+
       const eventTypeData = {
         name: formData.name,
         duration: parseInt(formData.duration),
         location: formData.location,
         description: formData.description,
         slug: formData.name.toLowerCase().replace(/\s+/g, '-'),
-        availability_rules: formData.days.reduce((acc, day) => {
-          acc[day] = [{ start: formData.startTime, end: formData.endTime }];
-          return acc;
-        }, {} as Record<string, { start: string; end: string }[]>)
+        availability_rules: availabilityRules
       };
 
       if (isNew) {
@@ -173,6 +182,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
           router.push('/dashboard/event-types');
         } else {
           console.error('Failed to create event type:', created.message);
+          setError(created.message || 'Failed to create event type');
         }
       } else {
         const updated = await eventTypeApi.update(Number(params.id), eventTypeData);
@@ -180,6 +190,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
           router.push('/dashboard/event-types');
         } else {
           console.error('Failed to update event type:', updated.message);
+          setError(updated.message || 'Failed to update event type');
         }
       }
     } catch (error) {

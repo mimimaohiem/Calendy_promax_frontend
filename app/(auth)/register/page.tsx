@@ -21,12 +21,7 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      await register({
-        name,
-        email,
-        password,
-        confirm_password: passwordConfirmation
-      });
+      await register(name, email, password, passwordConfirmation);
       router.push('/dashboard');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to register');

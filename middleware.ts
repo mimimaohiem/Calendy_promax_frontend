@@ -5,7 +5,6 @@ import type { NextRequest } from 'next/server';
 const publicPaths = [
   '/login',
   '/register',
-  '/',
   '/book',
   '/auth/google',
   '/auth/google/callback',
@@ -15,6 +14,14 @@ const publicPaths = [
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Redirect root path to dashboard if authenticated
+  if (pathname === '/') {
+    const token = request.cookies.get('token');
+    if (token) {
+      return NextResponse.redirect(new URL('/dashboard', request.url));
+    }
+  }
 
   // Check if the path is public
   if (publicPaths.some(path => pathname.startsWith(path))) {
