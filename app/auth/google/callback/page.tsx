@@ -21,6 +21,9 @@ function GoogleCallbackContent() {
       if (isRedirecting) return;
 
       try {
+        // Log the full URL for debugging
+        console.log('Full callback URL:', window.location.href);
+        
         // Get all parameters from URL
         const token = searchParams.get('token');
         const errorParam = searchParams.get('error');
@@ -28,12 +31,15 @@ function GoogleCallbackContent() {
         const status = searchParams.get('status');
         const action = searchParams.get('action');
 
-        console.log('Callback parameters:', {
+        // Log all URL parameters for debugging
+        console.log('All URL parameters:', {
           token: token ? 'present' : 'missing',
           error: errorParam,
           message,
           status,
-          action
+          action,
+          rawToken: token,
+          rawUser: searchParams.get('user')
         });
 
         if (errorParam) {
