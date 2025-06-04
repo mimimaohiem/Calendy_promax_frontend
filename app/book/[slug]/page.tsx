@@ -4,9 +4,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { eventTypeApi, bookingApi } from '@/lib/api';
 import { EventType, Booking } from '@/types/api';
-import { Button, Input } from '@/components/common';
+import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/common';
 import { Loading } from '@/components/common';
 import { cn } from '@/utils/cn';
+import { useAuth } from '@/contexts/AuthContext';
 
 const daysOfWeek = [
   { label: 'Mon', value: 1 },
@@ -32,9 +33,19 @@ interface TimeSlot {
   isAvailable: boolean;
 }
 
-interface AvailabilityRule {
-  start: string;
-  end: string;
+interface AvailabilityRules {
+  weekly: Array<{
+    day: number;
+    available: boolean;
+    ranges: Array<{ start: string; end: string }>;
+  }>;
+  date_specific: Array<{
+    date: string;
+    available: boolean;
+    ranges: Array<{ start: string; end: string }>;
+  }>;
+  holidays: Array<{ date: string; name: string }>;
+  timezone: string;
 }
 
 const LoadingTimeSlot = () => (
@@ -80,6 +91,7 @@ const Modal = ({ isOpen, onClose, title, message, type }: ModalProps) => {
 export default function BookingPage() {
   const params = useParams();
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const [eventType, setEventType] = useState<EventType | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -124,6 +136,23 @@ export default function BookingPage() {
       loadBookings();
     }
   }, [selectedDate, eventType?.id]);
+
+  useEffect(() => {
+    if (eventType?.type === 'group' && eventType.scheduled_time) {
+      const scheduledDate = new Date(eventType.scheduled_time);
+      setSelectedDate(scheduledDate);
+      
+      // Extract time from scheduled_time (HH:mm format)
+      const timeString = eventType.scheduled_time.split('T')[1].substring(0, 5); // Get HH:mm format
+      
+      setSelectedTime(timeString);
+      setFormData(prev => ({
+        ...prev,
+        selected_date: scheduledDate.toLocaleDateString('en-CA'), // YYYY-MM-DD format
+        selected_time: timeString, // HH:mm format
+      }));
+    }
+  }, [eventType]);
 
   const loadEventType = async () => {
     try {
@@ -170,19 +199,7 @@ export default function BookingPage() {
   const calculateAvailableTimeSlots = (existingBookings: Booking[]) => {
     if (!eventType || !selectedDate) return;
 
-    const availabilityRules = eventType.availability_rules as {
-      weekly: Array<{
-        day: number;
-        available: boolean;
-        ranges: Array<{ start: string; end: string }>;
-      }>;
-      date_specific: Array<{
-        date: string;
-        ranges: Array<{ start: string; end: string }>;
-      }>;
-      holidays: string[];
-      timezone: string;
-    };
+    const availabilityRules = eventType.availability_rules as unknown as AvailabilityRules;
 
     // Get event type timezone or use local timezone as fallback
     const eventTimezone = availabilityRules.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -207,7 +224,7 @@ export default function BookingPage() {
     let timeRanges: Array<{ start: string; end: string }> = [];
 
     // Check if it's a holiday (compare with formatted selected date string)
-    if (availabilityRules.holidays.includes(selectedDateString)) {
+    if (availabilityRules.holidays.some(holiday => holiday.date === selectedDateString)) {
       console.log(`Match found in holidays for ${selectedDateString}`);
       // For holidays, use the full day range
       timeRanges = [{ start: '00:00', end: '23:59' }];
@@ -345,19 +362,7 @@ export default function BookingPage() {
   const isDayAvailable = (day: number, dayOfWeek: number, date: Date) => {
     if (!eventType?.availability_rules) return false;
 
-    const availabilityRules = eventType.availability_rules as {
-      weekly: Array<{
-        day: number;
-        available: boolean;
-        ranges: Array<{ start: string; end: string }>;
-      }>;
-      date_specific: Array<{
-        date: string;
-        ranges: Array<{ start: string; end: string }>;
-      }>;
-      holidays: string[];
-      timezone: string;
-    };
+    const availabilityRules = eventType.availability_rules as unknown as AvailabilityRules;
 
     // Get event type timezone or use local timezone as fallback
     const eventTimezone = availabilityRules.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -384,7 +389,7 @@ export default function BookingPage() {
     console.log('Availability rules:', availabilityRules);
 
     // Check if it's a holiday (compare with formatted YYYY-MM-DD string)
-    if (availabilityRules.holidays.includes(checkDateString)) {
+    if (availabilityRules.holidays.some(holiday => holiday.date === checkDateString)) {
       console.log('Found holiday, available');
       return true; // Holidays are fully available
     }
@@ -477,49 +482,99 @@ export default function BookingPage() {
     try {
       if (!eventType) throw new Error('Event type not found');
       
-      // Check if custom time is already available
-      if (isCustomTime && isCustomTimeAvailable(formData.selected_time)) {
-        setModal({
-          isOpen: true,
-          title: 'Invalid Time Slot',
-          message: 'This time slot is already available in the list. Please select it from there.',
-          type: 'error'
-        });
-        setIsSubmitting(false);
-        return;
+      // Validate date and time for one-on-one meetings
+      if (eventType.type === 'one_on_one') {
+        if (!selectedDate || !selectedTime) {
+          throw new Error('Please select a date and time');
+        }
+
+        // Check if the selected time is available
+        const isTimeAvailable = availableTimeSlots.some(
+          slot => slot.start === selectedTime && slot.isAvailable
+        );
+
+        if (!isTimeAvailable) {
+          throw new Error('Selected time is not available');
+        }
+      }
+
+      // For group events, validate against scheduled_time
+      if (eventType.type === 'group') {
+        if (!eventType.scheduled_time) {
+          throw new Error('This group event has no scheduled time');
+        }
+
+        const scheduledDate = new Date(eventType.scheduled_time);
+        const selectedDateObj = new Date(formData.selected_date);
+        
+        // Compare dates (ignoring time)
+        if (scheduledDate.toDateString() !== selectedDateObj.toDateString()) {
+          throw new Error('Selected date does not match the scheduled date');
+        }
+
+        // Compare times (using HH:mm format)
+        const scheduledTime = eventType.scheduled_time.split('T')[1].substring(0, 5);
+        if (formData.selected_time !== scheduledTime) {
+          throw new Error('Selected time does not match the scheduled time');
+        }
       }
 
       const bookingData = {
         event_type_id: eventType.id,
+        creator_id: eventType.creator_id,
         booker_name: formData.booker_name,
         booker_email: formData.booker_email,
         selected_date: formData.selected_date,
-        selected_time: formData.selected_time,
+        selected_time: formData.selected_time, // Already in HH:mm format
       };
+
+      console.log('Sending booking data:', bookingData);
 
       const res = await bookingApi.create(bookingData);
       if (res.status === 'success') {
         setModal({
           isOpen: true,
           title: 'Booking Successful',
-          message: 'Your booking has been created successfully!',
+          message: 'Your booking has been created successfully! Note: The event creator will need to manually add this to their Google Calendar.',
           type: 'success'
         });
       } else {
-        setModal({
-          isOpen: true,
-          title: 'Booking Failed',
-          message: res.message || 'Failed to create booking',
-          type: 'error'
-        });
+        throw new Error(res.message || 'Failed to create booking');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to create booking:', error);
+      
+      // Get detailed validation errors if available
+      let errorMessage = error.message || 'Failed to create booking. Please try again.';
+      let errorTitle = 'Booking Failed';
+      
+      // Check for maximum participants error
+      if (error.response?.data?.data?.max_participants) {
+        const { max_participants, current_participants, event_type, scheduled_time } = error.response.data.data;
+        const [date, time] = scheduled_time.split('T');
+        const [hours, minutes] = time.split(':');
+        const hour = parseInt(hours);
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        const hour12 = hour % 12 || 12;
+        errorTitle = 'Event Full';
+        errorMessage = `The event "${event_type}" has reached its maximum capacity (${current_participants}/${max_participants} participants).\n\nScheduled for: ${date} ${hour12}:${minutes} ${ampm}`;
+      }
+      // Check for Google Calendar integration error
+      else if (error.response?.data?.message?.includes('Google token')) {
+        errorMessage = 'Your booking was created successfully, but the event creator will need to manually add this to their Google Calendar.';
+        errorTitle = 'Booking Created';
+      } else if (error.response?.data?.errors) {
+        const validationErrors = error.response.data.errors;
+        errorMessage = Object.entries(validationErrors)
+          .map(([field, messages]) => `${field}: ${(messages as string[]).join(', ')}`)
+          .join('\n');
+      }
+
       setModal({
         isOpen: true,
-        title: 'Booking Failed',
-        message: 'Failed to create booking. Please try again.',
-        type: 'error'
+        title: errorTitle,
+        message: errorMessage,
+        type: errorTitle === 'Booking Created' ? 'success' : 'error'
       });
     } finally {
       setIsSubmitting(false);
@@ -584,231 +639,204 @@ export default function BookingPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-gray-50">
-      <div className="flex-1 flex flex-col md:flex-row gap-8 px-8 py-8 max-w-7xl mx-auto w-full">
-        {/* Left: Event Info & Calendar */}
-        <div className="w-full md:w-2/3 lg:w-3/5">
-          <div className="bg-white rounded-lg shadow p-0 md:p-0 border">
-            <div className="bg-blue-900 text-white text-sm px-4 py-2 rounded-t-lg">
-              Select a date and time to book this event
-            </div>
-            <div className="flex flex-col md:flex-row">
-              {/* Event Info */}
-              <div className="flex-1 p-6 border-r border-gray-100">
-                <div className="mb-4">
-                  <div className="text-2xl font-bold mt-1">{eventType.name}</div>
-                  <div className="flex items-center gap-2 text-gray-500 mt-2">
-                    <span>🕒 {eventType.duration} min</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-500 mt-1">
-                    <span>📍 {eventType.location}</span>
-                  </div>
-                  {eventType.description && (
-                    <div className="mt-4 text-gray-600">
-                      {eventType.description}
-                    </div>
-                  )}
-                </div>
-              </div>
-              {/* Calendar */}
-              <div className="flex-1 p-6">
-                <div className="text-center font-medium mb-2">Select a Date & Time</div>
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <button
-                      onClick={handlePrevMonth}
-                      className="text-gray-400 hover:text-gray-600"
-                    >
-                      &lt;
-                    </button>
-                    <span className="text-gray-700 font-semibold">
-                      {currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}
-                    </span>
-                    <button
-                      onClick={handleNextMonth}
-                      className="text-gray-400 hover:text-gray-600"
-                    >
-                      &gt;
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-7 gap-1 text-xs text-gray-500 mb-2">
-                    {daysOfWeek.map(day => (
-                      <span key={day.value}>{day.label}</span>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-7 gap-1 text-sm">
-                    {/* Add empty cells for days before the 1st */}
-                    {Array.from(
-                      { length: getFirstDayOfMonth(currentMonth) },
-                      (_, i) => (
-                        <div key={`empty-${i}`} className="w-8 h-8"></div>
-                      )
-                    )}
-                    {/* Add days of the month */}
-                    {Array.from(
-                      { length: getDaysInMonth(currentMonth) },
-                      (_, i) => {
-                        const day = i + 1;
-                        // Create date object using UTC to avoid timezone issues affecting date
-                        const date = new Date(Date.UTC(currentMonth.getFullYear(), currentMonth.getMonth(), day));
-                        const dayOfWeek = date.getUTCDay(); // Use UTC day of week
-                        const isAvailable = isDayAvailable(day, dayOfWeek, date);
-                        const isSelected = selectedDate && 
-                          selectedDate.getDate() === day &&
-                          selectedDate.getMonth() === currentMonth.getMonth() &&
-                          selectedDate.getFullYear() === currentMonth.getFullYear();
+      {/* Header */}
+      <div className="flex items-center justify-between px-8 py-4 border-b bg-white sticky top-0 z-10">
+        <div className="flex items-center gap-2">
+          <span className="w-3 h-3 rounded-full bg-purple-500 mr-2" />
+          <h2 className="text-lg font-semibold">{eventType.name}</h2>
+        </div>
+      </div>
 
+      {/* Main content: two columns */}
+      <div className="flex-1 flex flex-col md:flex-row gap-8 px-8 py-8 max-w-7xl mx-auto w-full">
+        {/* Left: Calendar or Group Info */}
+        {eventType.type === 'one_on_one' ? (
+          <div className="w-full md:w-2/3 lg:w-3/5">
+            <div className="bg-white rounded-lg shadow p-0 md:p-0 border">
+              <div className="bg-blue-900 text-white text-sm px-4 py-2 rounded-t-lg">
+                Select a date and time
+              </div>
+              <div className="flex flex-col md:flex-row">
+                {/* Calendar */}
+                <div className="flex-1 p-6 border-r border-gray-100">
+                  <div className="text-center font-medium mb-2">Select a Date & Time</div>
+                  <div className="bg-gray-50 rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-gray-700 font-semibold">May 2025</span>
+                      <span className="text-gray-400">&gt;</span>
+                    </div>
+                    <div className="grid grid-cols-7 gap-1 text-xs text-gray-500 mb-2">
+                      {daysOfWeek.map(day => (
+                        <span key={day.value}>{day.label}</span>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-7 gap-1 text-sm">
+                      {/* Add empty cells for days before the 1st (Monday is the first column) */}
+                      {Array.from({ length: (new Date(2025, 4, 1).getDay() + 6) % 7 }, (_, i) => (
+                        <div key={`empty-${i}`} className="w-8 h-8"></div>
+                      ))}
+                      {Array.from({ length: 31 }, (_, i) => {
+                        const day = i + 1;
+                        // Calculate the day of week (0-6, where 0 is Sunday)
+                        const date = new Date(2025, 4, day); // Month is 0-based, so 4 is May
+                        const dayOfWeek = date.getDay(); // 0 is Sunday, 6 is Saturday
+                        const isAvailable = isDayAvailable(day, dayOfWeek, date);
                         return (
                           <button
                             key={i}
                             type="button"
                             onClick={() => {
                               if (isAvailable) {
-                                handleDateSelect(date);
+                                console.log(`Selected day: ${day}, day of week: ${dayOfWeek} (${daysOfWeek[dayOfWeek].label})`);
                               }
                             }}
                             className={cn(
                               'px-2 py-1 rounded-full transition-colors',
                               isAvailable
                                 ? 'bg-blue-100 text-blue-700 hover:bg-blue-200 cursor-pointer'
-                                : 'text-gray-400 cursor-not-allowed',
-                              isSelected && 'bg-blue-500 text-white hover:bg-blue-600'
+                                : 'text-gray-400 cursor-not-allowed'
                             )}
                             disabled={!isAvailable}
                           >
                             {day}
                           </button>
                         );
-                      }
-                    )}
+                      })}
+                    </div>
+                    <div className="mt-4 text-xs text-gray-500 text-center">
+                      Time zone<br />Indochina Time (10:09)
+                    </div>
                   </div>
-                  <div className="mt-4 text-xs text-gray-500 text-center">
-                    Time zone<br />
-                    {eventType.availability_rules?.timezone ? 
-                      formatTimezone(eventType.availability_rules.timezone) : 
-                      'Indochina Time (10:09)'}
+                  <div className="mt-4 flex justify-center">
+                    <Button variant="secondary" size="sm">Troubleshoot</Button>
                   </div>
                 </div>
-                {selectedDate && (
-                  <div className="mt-4">
-                    <div className="text-center font-medium mb-2">Available Times</div>
-                    {isLoadingTimes ? (
-                      <div className="grid grid-cols-3 gap-2 max-h-[300px] overflow-y-auto">
-                        {Array.from({ length: 9 }).map((_, index) => (
-                          <LoadingTimeSlot key={index} />
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-3 gap-2 max-h-[300px] overflow-y-auto">
-                        {availableTimeSlots.map((timeSlot, index) => (
-                          <Button
-                            key={index}
-                            variant={selectedTime === timeSlot.start && !isCustomTime ? 'primary' : 'secondary'}
-                            className={cn(
-                              'w-full',
-                              !timeSlot.isAvailable && 'opacity-50 cursor-not-allowed'
-                            )}
-                            onClick={() => handleTimeSelect(timeSlot)}
-                            disabled={!timeSlot.isAvailable}
-                          >
-                            {timeSlot.start} - {timeSlot.end}
-                          </Button>
-                        ))}
-                      </div>
-                    )}
-                    <div className="mt-4">
-                      <Button
-                        variant={isCustomTime ? 'primary' : 'secondary'}
-                        className="w-full"
-                        onClick={() => {
-                          setIsCustomTime(true);
-                          setSelectedTime(null);
-                          setFormData(prev => ({
-                            ...prev,
-                            selected_time: '',
-                            custom_start_time: '',
-                          }));
-                        }}
-                      >
-                        Suggest Custom Time
-                      </Button>
-                    </div>
-                    {isCustomTime && selectedDate && (
-                      <div className="space-y-2 mt-4">
-                        <Input
-                          label="Start Time"
-                          name="custom_start_time"
-                          type="time"
-                          value={formData.custom_start_time}
-                          onChange={handleCustomTimeChange}
-                          required
-                        />
-                        {formData.custom_start_time && (
-                          <>
-                            {isCustomTimeAvailable(formData.custom_start_time) ? (
-                              <div className="text-sm text-gray-600">
-                                End Time: {calculateEndTime(formData.custom_start_time)}
-                              </div>
-                            ) : (
-                              <div className="text-sm text-yellow-600">
-                                This time slot is already available in the list above. Please select it from there.
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Right: Booking Form */}
-        <div className="w-full md:w-1/3 lg:w-2/5">
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">Book This Event</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <Input
-                label="Your Name"
-                name="booker_name"
-                value={formData.booker_name}
-                onChange={handleInputChange}
-                required
-                disabled={!selectedDate || (!selectedTime && !isCustomTime)}
-              />
-              <Input
-                label="Your Email"
-                name="booker_email"
-                type="email"
-                value={formData.booker_email}
-                onChange={handleInputChange}
-                required
-                disabled={!selectedDate || (!selectedTime && !isCustomTime)}
-              />
-              {selectedDate && (
-                <div className="text-sm text-gray-600">
-                  Selected Date: {selectedDate.toLocaleDateString('vi-VN')}
+        ) : (
+          <div className="w-full md:w-2/3 lg:w-3/5">
+            <div className="bg-white rounded-lg shadow p-6 border">
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-semibold">Group Meeting Details</h3>
+                  <p className="text-gray-600 mt-1">
+                    This is a group meeting with a maximum of {eventType.max_participants} participants.
+                  </p>
                 </div>
-              )}
-              {selectedTime && !isCustomTime && (
-                <div className="text-sm text-gray-600">
-                  Selected Time: {selectedTime}
+                <div>
+                  <h4 className="font-medium">Scheduled Time</h4>
+                  <p className="text-gray-700 mt-1">
+                    {eventType.scheduled_time ? (() => {
+                      const [date, time] = eventType.scheduled_time.split('T');
+                      const [hours, minutes] = time.split(':');
+                      const hour = parseInt(hours);
+                      const ampm = hour >= 12 ? 'PM' : 'AM';
+                      const hour12 = hour % 12 || 12;
+                      return `${date} ${hour12}:${minutes} ${ampm}`;
+                    })() : 'No scheduled time set'}
+                  </p>
                 </div>
-              )}
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={!selectedDate || (!selectedTime && !isCustomTime) || isSubmitting}
-                isLoading={isSubmitting}
-              >
-                Book Now
-              </Button>
-              {error && (
-                <div className="text-red-500 text-sm mt-2">{error}</div>
-              )}
-            </form>
+                <div>
+                  <h4 className="font-medium">Location</h4>
+                  <p className="text-gray-700 mt-1">
+                    {eventType.location === 'google_meet' ? 'Google Meet' : eventType.location_details}
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
+        )}
+
+        {/* Right: Event Info & Booking Form */}
+        <div className="w-full md:w-1/3 lg:w-2/5 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Event Details</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <h3 className="font-medium">Duration</h3>
+                <p className="text-gray-700 mt-1">{eventType.duration} minutes</p>
+              </div>
+              <div>
+                <h3 className="font-medium">Location</h3>
+                <p className="text-gray-700 mt-1">
+                  {eventType.location === 'google_meet' ? 'Google Meet' : eventType.location_details}
+                </p>
+              </div>
+              {eventType.description && (
+                <div>
+                  <h3 className="font-medium">Description</h3>
+                  <p className="text-gray-700 mt-1">{eventType.description}</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Booking Form */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Book This Event</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <Input
+                  label="Your Name"
+                  name="booker_name"
+                  value={formData.booker_name}
+                  onChange={handleInputChange}
+                  required
+                  disabled={eventType.type === 'one_on_one' && (!selectedDate || (!selectedTime && !isCustomTime))}
+                />
+                <Input
+                  label="Your Email"
+                  name="booker_email"
+                  type="email"
+                  value={formData.booker_email}
+                  onChange={handleInputChange}
+                  required
+                  disabled={eventType.type === 'one_on_one' && (!selectedDate || (!selectedTime && !isCustomTime))}
+                />
+
+                {/* Show selected date/time for one-on-one meetings */}
+                {eventType.type === 'one_on_one' && selectedDate && (
+                  <div className="text-sm text-gray-600">
+                    Selected Date: {selectedDate.toLocaleDateString('vi-VN')}
+                  </div>
+                )}
+                {eventType.type === 'one_on_one' && selectedTime && !isCustomTime && (
+                  <div className="text-sm text-gray-600">
+                    Selected Time: {selectedTime}
+                  </div>
+                )}
+
+                {/* Show scheduled date/time for group meetings */}
+                {eventType.type === 'group' && eventType.scheduled_time && (
+                  <>
+                    <div className="text-sm text-gray-600">
+                      Scheduled Date: {new Date(eventType.scheduled_time).toLocaleDateString('vi-VN')}
+                    </div>
+                    <div className="text-sm text-gray-600">
+                      Scheduled Time: {eventType.scheduled_time.split('T')[1].substring(0, 8)}
+                    </div>
+                  </>
+                )}
+
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={eventType.type === 'one_on_one' && (!selectedDate || (!selectedTime && !isCustomTime)) || isSubmitting}
+                  isLoading={isSubmitting}
+                >
+                  Book Now
+                </Button>
+                {error && (
+                  <div className="text-red-500 text-sm mt-2">{error}</div>
+                )}
+              </form>
+            </CardContent>
+          </Card>
         </div>
       </div>
       

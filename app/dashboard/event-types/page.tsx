@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { eventTypeApi } from '@/lib/api';
+import { eventTypeApi, availabilityApi } from '@/lib/api';
 import { EventType } from '@/types/api';
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/common';
 import { Loading } from '@/components/common';
@@ -54,11 +54,27 @@ export default function EventTypesPage() {
     }
   };
 
-  const handleCreateClick = () => {
-    if (!user?.google_id) {
+  const handleCreateClick = async () => {
+    if (!user?.auth_providers?.some(provider => provider.provider === 'google')) {
       setShowGooglePopup(true);
-    } else {
+      return;
+    }
+
+    try {
+      // Check if user has set up availability
+      const response = await availabilityApi.get();
+      
+      if (!response.data) {
+        // If no availability is set up, redirect to availability page
+        router.push('/dashboard/availability');
+        return;
+      }
+
+      // If availability is set up, proceed to create event type
       router.push('/dashboard/event-types/new');
+    } catch (error) {
+      console.error('Failed to check availability:', error);
+      setError('Failed to check availability. Please try again.');
     }
   };
 
@@ -92,7 +108,8 @@ export default function EventTypesPage() {
                   <CardHeader>
                     <CardTitle>{eventType.name}</CardTitle>
                     <CardDescription>
-                      {eventType.duration} minutes • {eventType.location}
+                      {eventType.duration} minutes • {eventType.location} • {eventType.type === 'one_on_one' ? 'One-on-One' : 'Group'}
+                      {eventType.type === 'group' && eventType.max_participants && ` (Max ${eventType.max_participants} participants)`}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>

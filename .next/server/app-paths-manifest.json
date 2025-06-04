@@ -1,6 +1,0 @@
-{
-  "/(auth)/login/page": "app/(auth)/login/page.js",
-  "/auth/google/callback/page": "app/auth/google/callback/page.js",
-  "/dashboard/event-types/page": "app/dashboard/event-types/page.js",
-  "/dashboard/page": "app/dashboard/page.js"
-}
