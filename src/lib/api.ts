@@ -124,13 +124,14 @@ export const authApi = {
     }
   },
 
-  // Google callback
-  googleCallback: async (params: { code: string; state?: string }): Promise<ApiResponse<GoogleCallbackResponse>> => {
+  // Finalize Google Linking (Called by frontend callback after Google redirect)
+  finalizeGoogleLinking: async (data: { code: string; state?: string }): Promise<ApiResponse<GoogleCallbackResponse>> => {
     try {
-      const response = await api.get('/auth/google/callback', { params });
+      // This should be an authenticated POST request to the new backend endpoint
+      const response = await api.post('/auth/google/link/callback', data);
       return response.data;
     } catch (error) {
-      console.error('Google callback error:', error);
+      console.error('Finalize Google Linking error:', error);
       throw error;
     }
   },
@@ -142,7 +143,7 @@ export const authApi = {
     return response.data;
   },
 
-  // Google link
+  // Google link (Initiates redirect)
   googleLink: async (): Promise<ApiResponse<GoogleLoginResponse>> => {
     try {
       const response = await api.get('/auth/google/link/redirect');

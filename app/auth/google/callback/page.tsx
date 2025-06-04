@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { setCookie, deleteCookie } from 'cookies-next';
+import { setCookie, deleteCookie, getCookie } from 'cookies-next';
 import { authApi } from '@/lib/api';
 
 function GoogleCallbackContent() {
@@ -39,7 +39,9 @@ function GoogleCallbackContent() {
           status,
           action,
           rawToken: token,
-          rawUser: searchParams.get('user')
+          rawUser: searchParams.get('user'),
+          code: searchParams.get('code'),
+          state: searchParams.get('state'),
         });
 
         if (errorParam) {
@@ -91,6 +93,59 @@ function GoogleCallbackContent() {
             setIsProcessing(false);
             return;
           }
+        } else if (action === 'link') {
+          // Handle linking action
+          console.log('Handling Google linking callback...');
+          const code = searchParams.get('code');
+          const state = searchParams.get('state');
+          const authToken = getCookie('token'); // Get auth token from cookie
+
+          if (!code || !state) {
+            console.error('Missing code or state for linking callback.');
+            setError('Missing code or state for linking.');
+            setIsProcessing(false);
+            return;
+          }
+
+          if (!authToken) {
+             console.error('Authentication token not found for linking.');
+             setError('You must be logged in to link accounts.');
+             setIsProcessing(false);
+             // Optionally redirect to login if token is missing
+             // router.replace('/login?from=/dashboard/settings');
+             return;
+          }
+
+          try {
+             // Make authenticated API call to backend linking endpoint
+             // Use the new finalizeGoogleLinking function which sends a POST request
+             const response = await authApi.finalizeGoogleLinking({ code, state });
+
+             if (response.status === 'success') {
+                console.log('Google account linked successfully.', response);
+                setSuccess(response.message || 'Google account linked successfully!');
+                // Update user data in context to reflect new auth provider
+                const userResponse = await authApi.getUser();
+                if (userResponse.status === 'success' && userResponse.data) {
+                    updateUser(userResponse.data);
+                }
+                // Redirect to settings page after a short delay
+                setTimeout(() => {
+                    setIsRedirecting(true);
+                    router.replace('/dashboard/settings');
+                }, 2000); // Redirect after 2 seconds
+
+             } else {
+                console.error('Failed to link Google account:', response.message);
+                setError(response.message || 'Failed to link Google account.');
+                setIsProcessing(false);
+             }
+          } catch (err) {
+             console.error('Error during Google linking API call:', err);
+             setError('An error occurred during the linking process.');
+             setIsProcessing(false);
+          }
+
         } else if (status === 'success') {
           setSuccess(message || 'Operation completed successfully');
           setIsProcessing(false);
