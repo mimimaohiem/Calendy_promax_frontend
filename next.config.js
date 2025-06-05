@@ -18,6 +18,22 @@ const nextConfig = {
       },
     ];
   },
+
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [
+          {
+            type: 'host',
+            value: 'calendy-promax-frontend-git-main-dannys-projects-1f72fd66.vercel.app',
+          },
+        ],
+        destination: 'https://www.liblot.com/:path*',
+        permanent: true, 
+      },
+    ];
+  },
 };
 
-module.exports = nextConfig; 
+module.exports = nextConfig;
