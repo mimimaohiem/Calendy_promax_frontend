@@ -1,6 +1,10 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
 import { availabilityApi } from '@/lib/api';
+import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/common';
+import { Loading } from '@/components/common';
+import { cn } from '@/utils/cn';
+import toast from 'react-hot-toast';
 
 const daysOfWeek = [
   { label: 'Sun', name: 'Sunday', value: 0 },
@@ -45,6 +49,15 @@ interface Availability {
   timezone: string;
 }
 
+// Add time conversion functions
+const convertToLocalTime = (time: string) => {
+  return time; // Return the time as is
+};
+
+const convertToUTCTime = (time: string) => {
+  return time; // Return the time as is
+};
+
 export default function AvailabilityPage() {
   const [tab, setTab] = useState('schedules');
   const [loading, setLoading] = useState(true);
@@ -62,8 +75,15 @@ export default function AvailabilityPage() {
     holidays: [],
     timezone: 'Asia/Bangkok'
   });
-  const [successMessage, setSuccessMessage] = useState('');
-  const [error, setError] = useState('');
+  const [notification, setNotification] = useState<{
+    show: boolean;
+    message: string;
+    type: 'success' | 'error';
+  }>({
+    show: false,
+    message: '',
+    type: 'success'
+  });
 
   useEffect(() => {
     if (isFirstRender.current) {
@@ -93,11 +113,19 @@ export default function AvailabilityPage() {
         });
       } else {
         console.error('Failed to load availability:', response.message);
-        setError(response.message || 'Failed to load availability');
+        setNotification({
+          show: true,
+          message: response.message || 'Failed to load availability',
+          type: 'error'
+        });
       }
     } catch (error) {
       console.error('Failed to load availability:', error);
-      setError('An error occurred while loading availability');
+      setNotification({
+        show: true,
+        message: 'Data not found',
+        type: 'error'
+      });
     } finally {
       setLoading(false);
     }
@@ -157,14 +185,30 @@ export default function AvailabilityPage() {
 
   const handleSave = async () => {
     try {
+      setLoading(true);
       const response = await availabilityApi.update(availability);
       if (response.status === 'success') {
-        setSuccessMessage(response.message || 'Availability updated successfully');
+        setNotification({
+          show: true,
+          message: 'Availability updated successfully',
+          type: 'success'
+        });
       } else {
-        setError(response.message || 'Failed to update availability');
+        setNotification({
+          show: true,
+          message: response.message || 'Failed to update availability',
+          type: 'error'
+        });
       }
     } catch (error) {
       console.error('Failed to update availability:', error);
+      setNotification({
+        show: true,
+        message: 'An error occurred while updating availability',
+        type: 'error'
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -248,152 +292,353 @@ export default function AvailabilityPage() {
 
   // Validation for weekly hours
   const weeklyErrors = availability.weekly.map(d => d.available && hasOverlap(d.ranges));
-  // Validation for date-specific hours
-  const dateSpecificErrors = availability.date_specific.map(d => hasOverlap(d.ranges));
-  const hasAnyError = weeklyErrors.includes(true) || dateSpecificErrors.includes(true);
+
+  if (loading) {
+    return (
+      <div className="flex h-[50vh] items-center justify-center">
+        <Loading size="lg" />
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-2xl mx-auto py-10 px-4">
-      <h1 className="text-2xl font-bold mb-6">Availability</h1>
-      <div className="mb-6 flex items-center gap-4">
-        <label className="font-medium">Timezone:</label>
-        <select
-          className="border rounded px-2 py-1"
-          value={availability.timezone}
-          onChange={e => setAvailability(prev => ({ ...prev, timezone: e.target.value }))}
-        >
-          {timezones.map(tz => (
-            <option key={tz.value} value={tz.value}>{tz.label}</option>
-          ))}
-        </select>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Availability</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Set your available hours for meetings and events
+        </p>
       </div>
-      <div className="flex border-b mb-6">
-        <button className={`px-4 py-2 -mb-px border-b-2 ${tab === 'schedules' ? 'border-blue-600 text-blue-600 font-semibold' : 'border-transparent text-gray-500'}`} onClick={() => setTab('schedules')}>Schedules</button>
-        <button className={`px-4 py-2 -mb-px border-b-2 ${tab === 'holidays' ? 'border-blue-600 text-blue-600 font-semibold' : 'border-transparent text-gray-500'}`} onClick={() => setTab('holidays')}>Holidays</button>
-        <button className={`px-4 py-2 -mb-px border-b-2 ${tab === 'calendar' ? 'border-blue-600 text-blue-600 font-semibold' : 'border-transparent text-gray-500'}`} onClick={() => setTab('calendar')}>Calendar settings</button>
-      </div>
-      {tab === 'schedules' && (
-        <div>
-          <h2 className="text-lg font-semibold mb-4">Weekly hours</h2>
-          {loading ? (
-            <div className="py-10 text-center text-gray-500">Loading...</div>
-          ) : (
-            <>
-              <div className="divide-y">
-                {availability.weekly.map((d, i) => (
-                  <div key={d.day} className="flex items-center py-3">
-                    <span className="w-8 text-center font-bold text-blue-700">{daysOfWeek[i].label}</span>
-                    {!d.available ? (
-                      <>
-                        <button className="ml-4 text-blue-600" onClick={() => handleToggle(i)}>+</button>
-                        <span className="ml-2 text-gray-500">
-                          {!d.available ? 'Unavailable' : 'Available'}
-                        </span>
-                        {copiedRanges && (
+
+      {/* Notification Popup */}
+      {notification.show && (
+        <div className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg ${
+          notification.type === 'success' ? 'bg-green-500' : 'bg-red-500'
+        } text-white transition-opacity duration-300`}>
+          {notification.message}
+        </div>
+      )}
+
+      <div className="grid gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Weekly Schedule</CardTitle>
+            <CardDescription>
+              Set your regular weekly availability
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              {daysOfWeek.map((day, dayIdx) => {
+                const dayData = availability.weekly[dayIdx];
+                return (
+                  <div key={day.value} className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
                           <button 
-                            className="ml-2 text-green-600 text-sm" 
-                            onClick={() => handlePasteRanges(i)}
-                          >
-                            Paste
+                          type="button"
+                          onClick={() => handleToggle(dayIdx)}
+                          className={cn(
+                            'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2',
+                            dayData.available ? 'bg-blue-600' : 'bg-gray-200'
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+                              dayData.available ? 'translate-x-5' : 'translate-x-0'
+                            )}
+                          />
                           </button>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <div className="flex flex-wrap gap-2 ml-2">
-                          {d.ranges.map((r, j) => (
-                            <div key={j} className="flex items-center gap-1">
-                              <input type="time" value={r.start} onChange={e => handleRangeChange(i, j, 'start', e.target.value)} className="border rounded px-1" />
-                              <span>-</span>
-                              <input type="time" value={r.end} onChange={e => handleRangeChange(i, j, 'end', e.target.value)} className="border rounded px-1" />
-                              <button className="text-red-500" onClick={() => handleRemoveRange(i, j)}>&times;</button>
+                        <span className="text-sm font-medium text-gray-900">{day.name}</span>
                             </div>
-                          ))}
-                          <button className="text-blue-600" onClick={() => handleAddRange(i)}>+</button>
-                        </div>
-                        {weeklyErrors[i] && <span className="ml-2 text-xs text-red-600">Invalid or overlapping time ranges</span>}
-                        <div className="flex gap-2 ml-4">
-                          <button className="text-gray-500" onClick={() => handleToggle(i)}>Available</button>
+                      {dayData.available && (
+                        <div className="flex items-center space-x-2">
                           <button 
-                            className="text-blue-600 text-sm" 
-                            onClick={() => handleCopyRanges(i)}
+                            type="button"
+                            onClick={() => handleCopyRanges(dayIdx)}
+                            className="text-sm text-blue-600 hover:text-blue-500"
                           >
                             Copy
                           </button>
+                          {copiedRanges && (
+                            <button
+                              type="button"
+                              onClick={() => handlePasteRanges(dayIdx)}
+                              className="text-sm text-blue-600 hover:text-blue-500"
+                            >
+                              Paste
+                            </button>
+                          )}
                         </div>
-                      </>
+                      )}
+                    </div>
+
+                    {dayData.available && (
+                      <div className="ml-9 space-y-3">
+                        {dayData.ranges.map((range, rangeIdx) => (
+                          <div key={rangeIdx} className="flex items-center space-x-4">
+                            <div className="flex items-center space-x-2">
+                              <input
+                                type="time"
+                                value={range.start}
+                                onChange={(e) => handleRangeChange(dayIdx, rangeIdx, 'start', e.target.value)}
+                                className="block w-32 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                              />
+                              <span className="text-gray-500">to</span>
+                              <input
+                                type="time"
+                                value={range.end}
+                                onChange={(e) => handleRangeChange(dayIdx, rangeIdx, 'end', e.target.value)}
+                                className="block w-32 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveRange(dayIdx, rangeIdx)}
+                              className="text-gray-400 hover:text-gray-500"
+                            >
+                              <svg
+                                className="h-5 w-5"
+                                fill="none"
+                                stroke="currentColor"
+                                viewBox="0 0 24 24"
+                                xmlns="http://www.w3.org/2000/svg"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M6 18L18 6M6 6l12 12"
+                                />
+                              </svg>
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => handleAddRange(dayIdx)}
+                          className="text-sm text-blue-600 hover:text-blue-500"
+                        >
+                          + Add another time slot
+                        </button>
+                      </div>
                     )}
                   </div>
-                ))}
-              </div>
-              <div className="mt-2 text-xs text-gray-500">All times shown in <span className="font-medium">{timezones.find(tz => tz.value === availability.timezone)?.label}</span></div>
-              <button className="mt-6 px-6 py-2 bg-blue-600 text-white rounded font-semibold" onClick={handleSave} type="button" disabled={loading || hasAnyError}>Save</button>
-              {successMessage && <div className="mt-4 text-green-600 font-medium">{successMessage}</div>}
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
 
-              {/* Date-specific hours section */}
-              <div className="mt-10">
-                <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  Date-specific hours
-                </h2>
-                <div className="flex items-center gap-2 mb-4">
-                  <input type="date" value={newDate} onChange={e => setNewDate(e.target.value)} className="border rounded px-2 py-1" />
-                  <button className="px-3 py-1 bg-blue-600 text-white rounded" onClick={handleAddDate} type="button">Add</button>
+        <Card>
+          <CardHeader>
+            <CardTitle>Date-Specific Availability</CardTitle>
+            <CardDescription>
+              Set custom availability for specific dates
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              <div className="flex items-center space-x-4">
+                <input
+                  type="date"
+                  value={newDate}
+                  onChange={(e) => setNewDate(e.target.value)}
+                  className="block w-48 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                />
+                <Button
+                  onClick={handleAddDate}
+                  disabled={!newDate}
+                  className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                >
+                  Add Date
+                </Button>
+              </div>
+
+              {availability.date_specific.map((dateData, dateIdx) => (
+                <div key={dateIdx} className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-medium text-gray-900">{dateData.date}</h3>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveDate(dateIdx)}
+                      className="text-gray-400 hover:text-gray-500"
+                    >
+                      <svg
+                        className="h-5 w-5"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M6 18L18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
                 </div>
-                {availability.date_specific.length === 0 && <div className="text-gray-500">No date-specific overrides.</div>}
-                {availability.date_specific.map((d, i) => (
-                  <div key={d.date} className="mb-4 border rounded p-3">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-medium">{d.date}</span>
-                      <button className="text-red-500" onClick={() => handleRemoveDate(i)} type="button">Remove</button>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {d.ranges.map((r, j) => (
-                        <div key={j} className="flex items-center gap-1">
-                          <input type="time" value={r.start} onChange={e => handleDateRangeChange(i, j, 'start', e.target.value)} className="border rounded px-1" />
-                          <span>-</span>
-                          <input type="time" value={r.end} onChange={e => handleDateRangeChange(i, j, 'end', e.target.value)} className="border rounded px-1" />
-                          <button className="text-red-500" onClick={() => handleRemoveDateRange(i, j)} type="button">&times;</button>
+
+                  <div className="ml-4 space-y-3">
+                    {dateData.ranges.map((range, rangeIdx) => (
+                      <div key={rangeIdx} className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <input
+                            type="time"
+                            value={range.start}
+                            onChange={(e) => handleDateRangeChange(dateIdx, rangeIdx, 'start', e.target.value)}
+                            className="block w-32 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                          />
+                          <span className="text-gray-500">to</span>
+                          <input
+                            type="time"
+                            value={range.end}
+                            onChange={(e) => handleDateRangeChange(dateIdx, rangeIdx, 'end', e.target.value)}
+                            className="block w-32 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveDateRange(dateIdx, rangeIdx)}
+                          className="text-gray-400 hover:text-gray-500"
+                        >
+                          <svg
+                            className="h-5 w-5"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M6 18L18 6M6 6l12 12"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => handleAddDateRange(dateIdx)}
+                      className="text-sm text-blue-600 hover:text-blue-500"
+                    >
+                      + Add another time slot
+                    </button>
+                  </div>
                         </div>
                       ))}
-                      <button className="text-blue-600" onClick={() => handleAddDateRange(i)} type="button">+</button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Holidays</CardTitle>
+            <CardDescription>
+              Set dates when you're not available
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              <div className="flex items-center space-x-4">
+                <input
+                  type="date"
+                  value={newHoliday}
+                  onChange={(e) => setNewHoliday(e.target.value)}
+                  className="block w-48 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+                />
+                <Button
+                  onClick={() => {
+                    if (newHoliday && !availability.holidays.includes(newHoliday)) {
+                      setAvailability(prev => ({
+                        ...prev,
+                        holidays: [...prev.holidays, newHoliday]
+                      }));
+                      setNewHoliday('');
+                    }
+                  }}
+                  disabled={!newHoliday}
+                  className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                >
+                  Add Holiday
+                </Button>
                     </div>
-                    {dateSpecificErrors[i] && <span className="text-xs text-red-600">Invalid or overlapping time ranges</span>}
-                    <div className="mt-2 text-xs text-gray-500">All times shown in <span className="font-medium">{timezones.find(tz => tz.value === availability.timezone)?.label}</span></div>
+
+              <div className="flex flex-wrap gap-2">
+                {availability.holidays.map((holiday, idx) => (
+                  <div
+                    key={idx}
+                    className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800"
+                  >
+                    {holiday}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAvailability(prev => ({
+                          ...prev,
+                          holidays: prev.holidays.filter((_, i) => i !== idx)
+                        }));
+                      }}
+                      className="ml-2 text-gray-400 hover:text-gray-500"
+                    >
+                      <svg
+                        className="h-4 w-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M6 18L18 6M6 6l12 12"
+                        />
+                      </svg>
+                    </button>
                   </div>
                 ))}
               </div>
-            </>
-          )}
         </div>
-      )}
-      {tab === 'holidays' && (
-        <div className="py-8">
-          <h2 className="text-lg font-semibold mb-4">Holidays</h2>
-          <div className="flex items-center gap-2 mb-4">
-            <input type="date" value={newHoliday} onChange={e => setNewHoliday(e.target.value)} className="border rounded px-2 py-1" />
-            <button className="px-3 py-1 bg-blue-600 text-white rounded" onClick={() => {
-              if (!newHoliday || availability.holidays.includes(newHoliday)) return;
-              setAvailability(prev => ({ ...prev, holidays: [...prev.holidays, newHoliday] }));
-              setNewHoliday('');
-            }} type="button">Add</button>
-          </div>
-          {availability.holidays.length === 0 && <div className="text-gray-500">No holidays set.</div>}
-          <ul>
-            {availability.holidays.map((date, i) => (
-              <li key={date} className="flex items-center gap-2 mb-2">
-                <span className="font-medium">{date}</span>
-                <button className="text-red-500" onClick={() => setAvailability(prev => ({ ...prev, holidays: prev.holidays.filter((_, idx) => idx !== i) }))} type="button">Remove</button>
-                {availability.date_specific.some(d => d.date === date) && (
-                  <span className="text-xs text-orange-600">Warning: Date-specific hours set for this holiday</span>
-                )}
-              </li>
-            ))}
-          </ul>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Time Zone</CardTitle>
+            <CardDescription>
+              Set your local time zone
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <select
+              value={availability.timezone}
+              onChange={(e) => setAvailability(prev => ({ ...prev, timezone: e.target.value }))}
+              className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+            >
+              {timezones.map((tz) => (
+                <option key={tz.value} value={tz.value}>
+                  {tz.label}
+                </option>
+              ))}
+            </select>
+          </CardContent>
+        </Card>
         </div>
-      )}
-      {tab !== 'schedules' && tab !== 'holidays' && (
-        <div className="text-gray-400 py-10 text-center">Coming soon</div>
-      )}
+
+      <div className="flex justify-end">
+        <Button
+            onClick={handleSave} 
+          className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          >
+            Save Changes
+        </Button>
+      </div>
     </div>
   );
 } 

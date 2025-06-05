@@ -1,66 +1,175 @@
 'use client';
 
-import { useEffect, Suspense, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { setCookie, deleteCookie } from 'cookies-next';
+import { authApi } from '@/lib/api';
+import { ErrorBoundary } from 'react-error-boundary';
+
+function ErrorFallback({ error, resetErrorBoundary }: { error: Error; resetErrorBoundary: () => void }) {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow-lg">
+        <div className="text-center">
+          <h2 className="mt-6 text-3xl font-extrabold text-gray-900">Error</h2>
+          <p className="mt-2 text-sm text-gray-600">{error.message}</p>
+          <button
+            onClick={resetErrorBoundary}
+            className="mt-4 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function GoogleCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { handleSocialLogin } = useAuth();
-  const [isProcessing, setIsProcessing] = useState(false);
+  const { updateUser } = useAuth();
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(true);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   useEffect(() => {
     const handleCallback = async () => {
-      // Prevent multiple executions
-      if (isProcessing) return;
-      setIsProcessing(true);
+      if (isRedirecting) return;
 
       try {
         const token = searchParams.get('token');
-        const userData = searchParams.get('user');
+        const errorParam = searchParams.get('error');
+        const message = searchParams.get('message');
+        const status = searchParams.get('status');
+        const action = searchParams.get('action');
 
-        if (!token || !userData) {
-          console.error('Missing token or user data');
-          router.push('/login?error=missing_data');
+        if (errorParam) {
+          // Handle specific error cases
+          setError(message || errorParam);
+          setIsProcessing(false);
           return;
         }
 
-        // Validate token format
-        if (!token.includes('|')) {
-          console.error('Invalid token format');
-          router.push('/login?error=invalid_token_format');
-          return;
-        }
+        if (action === 'login' && token) {
+          try {
+            // Store token in cookie
+            setCookie('token', token, { 
+              maxAge: 60 * 60 * 24 * 7, // 7 days
+              path: '/',
+              secure: process.env.NODE_ENV === 'production',
+              sameSite: 'lax'
+            });
 
-        try {
-          // Decode user data from base64 and handle URL encoding
-          const decodedUserData = decodeURIComponent(userData);
-          const user = JSON.parse(atob(decodedUserData));
-          console.log('Decoded user data:', user);
+            // Get user data from API with retry
+            let retries = 3;
+            let response;
+            
+            while (retries > 0) {
+              try {
+                response = await authApi.getUser();
+                break;
+              } catch (err) {
+                retries--;
+                if (retries === 0) throw err;
+                await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second before retry
+              }
+            }
 
-          // Use handleSocialLogin to set both token and user data
-          handleSocialLogin(token, user);
-          router.push('/dashboard');
-        } catch (error) {
-          console.error('Error decoding user data:', error);
-          router.push('/login?error=invalid_user_data');
+            if (response?.status === 'success' && response.data) {
+              updateUser(response.data);
+              setSuccess('Login successful');
+
+              const returnUrl = localStorage.getItem('returnUrl') || '/dashboard';
+              localStorage.removeItem('returnUrl');
+              localStorage.removeItem('isLinkingGoogle');
+
+              setIsRedirecting(true);
+              router.replace(returnUrl);
+            } else {
+              throw new Error('Failed to get user data');
+            }
+          } catch (error) {
+            console.error('Login error:', error);
+            setError(error instanceof Error ? error.message : 'Failed to get user data');
+            setIsProcessing(false);
+          }
+        } else if (status === 'success') {
+          setSuccess(message || 'Operation completed successfully');
+          setIsProcessing(false);
+        } else {
+          setError('Invalid callback parameters');
+          setIsProcessing(false);
         }
-      } catch (error) {
-        console.error('Error handling Google callback:', error);
-        router.push('/login?error=google_login_failed');
+      } catch (err) {
+        console.error('Callback error:', err);
+        setError(err instanceof Error ? err.message : 'Failed to process callback');
+        setIsProcessing(false);
       }
     };
 
+    const timeoutId = setTimeout(() => {
+      if (isProcessing) {
+        setError('Request timed out');
+        setIsProcessing(false);
+      }
+    }, 30000); // 30 seconds timeout
+
     handleCallback();
-  }, []); // Empty dependency array to run only once
+
+    return () => clearTimeout(timeoutId);
+  }, [searchParams, router, updateUser, isRedirecting]);
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow-lg">
+          <div className="text-center">
+            <h2 className="mt-6 text-3xl font-extrabold text-gray-900">Error</h2>
+            <p className="mt-2 text-sm text-gray-600">{error}</p>
+            <button
+              onClick={() => router.replace('/dashboard')}
+              className="mt-4 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
+            >
+              Return to Dashboard
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (success) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow-lg">
+          <div className="text-center">
+            <h2 className="mt-6 text-3xl font-extrabold text-gray-900">Success</h2>
+            <p className="mt-2 text-sm text-gray-600">{success}</p>
+            <button
+              onClick={() => router.replace('/dashboard')}
+              className="mt-4 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
+            >
+              Return to Dashboard
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex h-screen items-center justify-center">
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold mb-4">Processing login...</h1>
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow-lg">
+        <div className="text-center">
+          <h2 className="mt-6 text-3xl font-extrabold text-gray-900">Processing</h2>
+          <p className="mt-2 text-sm text-gray-600">Please wait while we complete your request...</p>
+          <div className="mt-4">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -68,8 +177,22 @@ function GoogleCallbackContent() {
 
 export default function GoogleCallbackPage() {
   return (
-    <Suspense>
-      <GoogleCallbackContent />
-    </Suspense>
+    <ErrorBoundary FallbackComponent={ErrorFallback}>
+      <Suspense fallback={
+        <div className="min-h-screen flex items-center justify-center bg-gray-50">
+          <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow-lg">
+            <div className="text-center">
+              <h2 className="mt-6 text-3xl font-extrabold text-gray-900">Loading</h2>
+              <p className="mt-2 text-sm text-gray-600">Please wait...</p>
+              <div className="mt-4">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      }>
+        <GoogleCallbackContent />
+      </Suspense>
+    </ErrorBoundary>
   );
 } 

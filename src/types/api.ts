@@ -1,9 +1,19 @@
+export interface AuthProvider {
+  id: number;
+  user_id: number;
+  provider: string;
+  provider_id: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface User {
   id: number;
   name: string;
   email: string;
   avatar?: string;
   google_id?: string;
+  auth_providers?: AuthProvider[];
   created_at: string;
   updated_at: string;
 }
@@ -14,9 +24,35 @@ export interface EventType {
   name: string;
   slug: string;
   duration: number;
-  location: string;
+  location: 'google_meet' | 'offline';
+  location_details?: string;
   description?: string;
-  availability_rules: any;
+  availability_rules: {
+    weekly: Array<{
+      day: number;
+      available: boolean;
+      ranges: Array<{
+        start: string;
+        end: string;
+      }>;
+    }>;
+    date_specific: Array<{
+      date: string;
+      available: boolean;
+      ranges: Array<{
+        start: string;
+        end: string;
+      }>;
+    }>;
+    holidays: Array<{
+      date: string;
+      name: string;
+    }>;
+    timezone: string;
+  };
+  type: 'one_on_one' | 'group';
+  max_participants?: number;
+  scheduled_time?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -43,6 +79,7 @@ export interface RegisterRequest {
   name: string;
   email: string;
   password: string;
+  confirm_password: string;
 }
 
 export interface CreateEventTypeRequest {

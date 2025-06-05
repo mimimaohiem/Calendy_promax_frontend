@@ -1,10 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi } from '@/lib/api';
+import { Button, Input } from '@/components/common';
+import { Loading } from '@/components/common';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -58,16 +60,91 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Sign in to your account
+    <div className="min-h-screen flex">
+      {/* Background Image */}
+      <div className="hidden lg:block w-1/2 relative overflow-hidden" style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '50%',
+        height: '100vh',
+        zIndex: 0 // Đảm bảo nền nằm dưới nội dung
+      }}>
+        <div 
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `url('/images/backround.jpg')`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat',
+            transition: 'transform 0.3s ease-out',
+            transformOrigin: 'center center',
+            willChange: 'transform' // Tối ưu hiệu suất animation
+          }}
+          onMouseMove={(e) => {
+            const target = e.currentTarget;
+            const rect = target.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // Tính toán vị trí chuột (từ 0 đến 1)
+            const mouseX = x / rect.width;
+            const mouseY = y / rect.height;
+            
+            // Tính toán transform
+            const scale = 1.2; // Mức độ zoom
+            const translateX = (mouseX - 0.5) * 20; // Dịch chuyển ngang
+            const translateY = (mouseY - 0.5) * 20; // Dịch chuyển dọc
+            
+            target.style.transform = `scale(${scale}) translate(${translateX}%, ${translateY}%)`;
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = 'scale(1) translate(0, 0)';
+          }}
+        />
+        <div className="absolute inset-0 bg-black/30" />
+        <div className="absolute inset-0 flex flex-col justify-center items-center text-white p-12 z-10">
+          <h1 className="text-5xl font-bold mb-6">Calendy Plus</h1>
+          <p className="text-xl text-center max-w-md mb-8">
+            Your all-in-one solution for managing appointments, events, and schedules with ease.
+          </p>
+          <div className="space-y-4 text-center">
+            <div className="flex items-center justify-center space-x-2">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span>Smart Scheduling</span>
+            </div>
+            <div className="flex items-center justify-center space-x-2">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Time Management</span>
+            </div>
+            <div className="flex items-center justify-center space-x-2">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+              <span>Team Collaboration</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Login Form */}
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-8 lg:ml-[50%]">
+        <div className="w-full max-w-md space-y-8">
+          <div className="text-center">
+            <h2 className="text-3xl font-bold tracking-tight text-gray-900">
+              Welcome back
           </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            Or{' '}
+            <p className="mt-2 text-sm text-gray-600">
+              Please sign in to your account
+            </p>
+            <p className="mt-2 text-sm text-gray-600">
+              Don't have an account?{' '}
             <Link href="/register" className="font-medium text-indigo-600 hover:text-indigo-500">
-              create a new account
+                Sign up now
             </Link>
           </p>
         </div>
@@ -146,6 +223,7 @@ export default function LoginPage() {
             </button>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );

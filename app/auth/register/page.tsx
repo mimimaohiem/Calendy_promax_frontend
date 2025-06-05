@@ -29,12 +29,7 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      await register({
-        name: formData.name,
-        email: formData.email,
-        password: formData.password,
-        confirm_password: formData.confirmPassword
-      });
+      await register(formData.name, formData.email, formData.password, formData.confirmPassword);
       router.push('/dashboard');
     } catch (err) {
       setError('Failed to create account');

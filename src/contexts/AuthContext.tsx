@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { User } from '@/types/api';
 import { authApi } from '@/lib/api';
 import { setCookie, deleteCookie, getCookie } from 'cookies-next';
@@ -10,67 +10,76 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<any>;
-  register: (data: { name: string; email: string; password: string; confirm_password: string }) => Promise<any>;
-  logout: () => void;
+  error: string | null;
+  login: (email: string, password: string) => Promise<{ token: string; user: User }>;
+  register: (name: string, email: string, password: string, confirm_password: string) => Promise<{ token: string; user: User }>;
+  logout: () => Promise<void>;
+  updateUser: (userData: User) => void;
   setToken: (token: string) => void;
   setUser: (user: User | null) => void;
   handleSocialLogin: (token: string, user: User) => void;
+  updateProfile: (data: { name?: string; email?: string; currentPassword?: string; newPassword?: string }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
 
   // Function to clear all auth data
   const clearAuthData = () => {
+    console.log('=== Clearing Auth Data ===');
+    console.log('Current Token:', token);
+    console.log('Current User:', user);
+    console.log('Current Cookies:', document.cookie);
+    
     setUser(null);
     setToken(null);
     deleteCookie('token');
-    deleteCookie('user');
+    
+    console.log('After Clearing - Cookies:', document.cookie);
+    console.log('Auth data cleared');
+    console.log('=======================');
   };
 
   // Function to set auth data
-  const setAuthData = (newToken: string, newUser: User) => {
-    console.log('Setting auth data:', { token: newToken, user: newUser });
+  const setAuthData = async (newToken: string) => {
+    console.log('=== Setting Auth Data ===');
+    console.log('New Token:', newToken);
+    console.log('Old Token:', token);
+    console.log('Current Cookies:', document.cookie);
+    
     setToken(newToken);
-    setUser(newUser);
-    setCookie('token', newToken, {
-      maxAge: 60 * 60 * 24 * 7,
+    
+    // Set token cookie
+    const cookieOptions = {
+      maxAge: 60 * 60 * 24 * 7, // 7 days
       path: '/',
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      encode: (value) => value
-    });
-    setCookie('user', JSON.stringify(newUser), {
-      maxAge: 60 * 60 * 24 * 7,
-      path: '/',
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict'
-    });
-  };
-
-  // Function to fetch and set user data
-  const fetchAndSetUserData = async (currentToken: string) => {
+      sameSite: 'lax' as const,
+    };
+    
+    setCookie('token', newToken, cookieOptions);
+    
+    // Fetch user data from API
     try {
-      console.log('Fetching user data with token:', currentToken);
       const response = await authApi.getUser();
-      console.log('User data response:', response);
-      
       if (response.status === 'success' && response.data) {
-        setAuthData(currentToken, response.data);
-        return true;
+        setUser(response.data);
+        console.log('User data fetched:', response.data);
       }
-      return false;
     } catch (error) {
       console.error('Failed to fetch user data:', error);
-      return false;
     }
+    
+    console.log('After Setting - Cookies:', document.cookie);
+    console.log('Auth data set');
+    console.log('=======================');
   };
 
   useEffect(() => {
@@ -78,43 +87,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (isInitialized) return;
 
       const storedToken = getCookie('token');
-      const storedUser = getCookie('user');
       console.log('AuthContext init: Stored Token', storedToken);
-      console.log('AuthContext init: Stored User', storedUser);
 
       if (storedToken) {
-        // First try to restore user data from cookie
-        if (storedUser) {
-          try {
-            const userData = JSON.parse(storedUser);
+        try {
+          const response = await authApi.getUser();
+          if (response.status === 'success' && response.data) {
             setToken(storedToken);
-            setUser(userData);
-            setLoading(false);
-          } catch (error) {
-            console.error('Failed to parse stored user data:', error);
-          }
-        }
-
-        // Only fetch fresh user data if we don't have stored user data
-        if (!storedUser) {
-          try {
-            const response = await authApi.getUser();
-            if (response.status === 'success' && response.data) {
-              setAuthData(storedToken, response.data);
-            } else {
-              clearAuthData();
-              router.push('/login');
-            }
-          } catch (error) {
-            console.error('Failed to fetch user data:', error);
+            setUser(response.data);
+          } else {
             clearAuthData();
             router.push('/login');
           }
+        } catch (error) {
+          console.error('Failed to fetch user data:', error);
+          clearAuthData();
+          router.push('/login');
         }
-      } else {
-        setLoading(false);
       }
       
+      setLoading(false);
       setIsInitialized(true);
     };
 
@@ -123,38 +115,116 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const handleSocialLogin = async (token: string, user: User) => {
     console.log('Handling social login with token:', token);
-    setAuthData(token, user);
+    try {
+      // Clear old data first
+      clearAuthData();
+      
+      // Set token and user data
+      setToken(token);
+      setUser(user);
+      
+      // Set token cookie
+      const cookieOptions = {
+        maxAge: 60 * 60 * 24 * 7, // 7 days
+        path: '/',
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax' as const,
+      };
+      
+      setCookie('token', token, cookieOptions);
+      
+      // Get return URL from cookie or default to dashboard
+      const returnUrl = getCookie('returnUrl') || '/dashboard';
+      deleteCookie('returnUrl');
+      
+      console.log('Social login successful, redirecting to:', returnUrl);
+      router.push(returnUrl);
+      
+      return true;
+    } catch (error) {
+      console.error('Social login failed:', error);
+      clearAuthData();
+      throw error;
+    }
   };
 
   const login = async (email: string, password: string) => {
-    const response = await authApi.login({ email, password });
-    console.log('Login response:', response);
-    
-    if (response.status === 'success' && response.data) {
-      setAuthData(response.data.token, response.data.user);
+    try {
+      setError(null);
+      // Clear old data first
+      clearAuthData();
+
+      const response = await authApi.login({ email, password });
+      if (response.status === 'success' && response.data) {
+        // Set token in cookie first
+        const cookieOptions = {
+          maxAge: 60 * 60 * 24 * 7, // 7 days
+          path: '/',
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax' as const,
+        };
+        setCookie('token', response.data.token, cookieOptions);
+        
+        // Then set auth data
+        await setAuthData(response.data.token);
+        return response.data;
+      } else {
+        setError(response.message || 'Login failed');
+        throw new Error(response.message || 'Login failed');
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      setError('An error occurred during login');
+      throw error;
     }
-    return response;
   };
 
-  const register = async (data: { name: string; email: string; password: string; confirm_password: string }) => {
-    const response = await authApi.register(data);
-    console.log('Register response:', response);
-    
-    if (response.status === 'success' && response.data) {
-      setAuthData(response.data.token, response.data.user);
+  const register = async (name: string, email: string, password: string) => {
+    try {
+      setError(null);
+      // Clear old data first
+      clearAuthData();
+
+      const response = await authApi.register({ name, email, password, confirm_password: password });
+      if (response.status === 'success' && response.data) {
+        // Set token in cookie first
+        const cookieOptions = {
+          maxAge: 60 * 60 * 24 * 7, // 7 days
+          path: '/',
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax' as const,
+        };
+        setCookie('token', response.data.token, cookieOptions);
+        
+        // Then set auth data
+        await setAuthData(response.data.token);
+        return response.data;
+      } else {
+        setError(response.message || 'Registration failed');
+        throw new Error(response.message || 'Registration failed');
+      }
+    } catch (error) {
+      console.error('Registration error:', error);
+      setError('An error occurred during registration');
+      throw error;
     }
-    return response;
   };
 
   const logout = async () => {
     try {
       await authApi.logout();
     } catch (error) {
-      console.error('Logout API call failed:', error);
+      console.error('Logout error:', error);
     } finally {
-      clearAuthData(); // Only clear token on logout
+      // Clear all auth data
+      clearAuthData();
+      // Redirect to login page
       router.push('/login');
     }
+  };
+
+  const updateUser = (userData: User) => {
+    setUser(userData);
   };
 
   const handleSetToken = async (newToken: string) => {
@@ -162,7 +232,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const response = await authApi.getUser();
       if (response.status === 'success' && response.data) {
-        setAuthData(newToken, response.data);
+        setAuthData(newToken);
       } else {
         // If we can't get user data but have a token, just set the token
         setToken(newToken);
@@ -174,18 +244,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateProfile = async (data: { name?: string; email?: string; currentPassword?: string; newPassword?: string }) => {
+    try {
+      setError(null);
+      const response = await authApi.updateProfile(data);
+      if (response.status === 'success' && response.data) {
+        setUser(response.data);
+      } else {
+        setError(response.message || 'Failed to update profile');
+      }
+    } catch (error) {
+      console.error('Profile update error:', error);
+      setError('An error occurred while updating profile');
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
         user,
         token,
         loading,
+        error,
         login,
         register,
         logout,
+        updateUser,
         setToken: handleSetToken,
         setUser,
         handleSocialLogin,
+        updateProfile,
       }}
     >
       {children}

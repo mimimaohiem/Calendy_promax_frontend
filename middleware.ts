@@ -5,7 +5,6 @@ import type { NextRequest } from 'next/server';
 const publicPaths = [
   '/login',
   '/register',
-  '/',
   '/book',
   '/auth/google',
   '/auth/google/callback',
@@ -16,18 +15,34 @@ const publicPaths = [
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // Redirect root path to dashboard if authenticated
+  if (pathname === '/') {
+    const token = request.cookies.get('token');
+    if (token) {
+      return NextResponse.redirect(new URL('/dashboard', request.url));
+    }
+  }
+
   // Check if the path is public
   if (publicPaths.some(path => pathname.startsWith(path))) {
     return NextResponse.next();
   }
 
-  // Check if user is authenticated
+  // Cho phép truy cập các file trong thư mục public mà không cần token
+  if (pathname.startsWith('/images/')) {
+    return NextResponse.next();
+  }
+
+  // Kiểm tra token cho các route khác
   const token = request.cookies.get('token');
-  if (!token) {
-    // Redirect to login if not authenticated
-    const url = new URL('/login', request.url);
-    url.searchParams.set('from', pathname);
-    return NextResponse.redirect(url);
+  const isAuthPage = pathname.startsWith('/auth');
+
+  if (!token && !isAuthPage) {
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
+  if (token && isAuthPage) {
+    return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
   return NextResponse.next();
@@ -37,13 +52,13 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except:
+     * Match all request paths except for the ones starting with:
+     * - api (API routes)
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
-     * - public folder
-     * - api routes
+     * - images (public images)
      */
-    '/((?!_next/static|_next/image|favicon.ico|public|api).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|images).*)',
   ],
 }; 

@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { eventTypeApi } from '@/lib/api';
+import { eventTypeApi, availabilityApi } from '@/lib/api';
 import { EventType } from '@/types/api';
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/common';
 import { Loading } from '@/components/common';
 import { Comic_Neue } from 'next/font/google';
 import { useRouter } from 'next/navigation';
+import GoogleLinkPopup from '@/components/dashboard/GoogleLinkPopup';
 
 export default function EventTypesPage() {
   const router = useRouter();
@@ -15,6 +16,7 @@ export default function EventTypesPage() {
   const [eventTypes, setEventTypes] = useState<EventType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showGooglePopup, setShowGooglePopup] = useState(false);
   const isFirstRender = useRef(true);
 
   useEffect(() => {
@@ -52,6 +54,30 @@ export default function EventTypesPage() {
     }
   };
 
+  const handleCreateClick = async () => {
+    if (!user?.auth_providers?.some(provider => provider.provider === 'google')) {
+      setShowGooglePopup(true);
+      return;
+    }
+
+    try {
+      // Check if user has set up availability
+      const response = await availabilityApi.get();
+      
+      if (!response.data) {
+        // If no availability is set up, redirect to availability page
+        router.push('/dashboard/availability');
+        return;
+      }
+
+      // If availability is set up, proceed to create event type
+      router.push('/dashboard/event-types/new');
+    } catch (error) {
+      console.error('Failed to check availability:', error);
+      setError('Failed to check availability. Please try again.');
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -61,7 +87,7 @@ export default function EventTypesPage() {
             Create and manage your event types
           </p>
         </div>
-        <Button onClick={() => router.push('/dashboard/event-types/new')}>
+        <Button onClick={handleCreateClick}>
           Create New Event Type
         </Button>
       </div>
@@ -82,7 +108,8 @@ export default function EventTypesPage() {
                   <CardHeader>
                     <CardTitle>{eventType.name}</CardTitle>
                     <CardDescription>
-                      {eventType.duration} minutes • {eventType.location}
+                      {eventType.duration} minutes • {eventType.location} • {eventType.type === 'one_on_one' ? 'One-on-One' : 'Group'}
+                      {eventType.type === 'group' && eventType.max_participants && ` (Max ${eventType.max_participants} participants)`}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -116,6 +143,16 @@ export default function EventTypesPage() {
             </div>
           )}
         </div>
+      )}
+
+      {showGooglePopup && (
+        <GoogleLinkPopup
+          onClose={() => setShowGooglePopup(false)}
+          onSuccess={() => {
+            setShowGooglePopup(false);
+            router.push('/dashboard/event-types/new');
+          }}
+        />
       )}
     </div>
   );
