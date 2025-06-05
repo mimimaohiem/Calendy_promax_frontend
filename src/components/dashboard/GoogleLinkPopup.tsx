@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { authApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
-import { getCookie } from 'cookies-next';
 
 interface GoogleLinkPopupProps {
   onClose: () => void;

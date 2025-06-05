@@ -11,13 +11,14 @@ interface AuthContextType {
   token: string | null;
   loading: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string, confirm_password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<{ token: string; user: User }>;
+  register: (name: string, email: string, password: string, confirm_password: string) => Promise<{ token: string; user: User }>;
   logout: () => Promise<void>;
   updateUser: (userData: User) => void;
   setToken: (token: string) => void;
   setUser: (user: User | null) => void;
   handleSocialLogin: (token: string, user: User) => void;
+  updateProfile: (data: { name?: string; email?: string; currentPassword?: string; newPassword?: string }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -155,13 +156,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const response = await authApi.login({ email, password });
       if (response.status === 'success' && response.data) {
+        // Set token in cookie first
+        const cookieOptions = {
+          maxAge: 60 * 60 * 24 * 7, // 7 days
+          path: '/',
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax' as const,
+        };
+        setCookie('token', response.data.token, cookieOptions);
+        
+        // Then set auth data
         await setAuthData(response.data.token);
+        return response.data;
       } else {
         setError(response.message || 'Login failed');
+        throw new Error(response.message || 'Login failed');
       }
     } catch (error) {
       console.error('Login error:', error);
       setError('An error occurred during login');
+      throw error;
     }
   };
 
@@ -173,13 +187,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const response = await authApi.register({ name, email, password, confirm_password: password });
       if (response.status === 'success' && response.data) {
+        // Set token in cookie first
+        const cookieOptions = {
+          maxAge: 60 * 60 * 24 * 7, // 7 days
+          path: '/',
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax' as const,
+        };
+        setCookie('token', response.data.token, cookieOptions);
+        
+        // Then set auth data
         await setAuthData(response.data.token);
+        return response.data;
       } else {
         setError(response.message || 'Registration failed');
+        throw new Error(response.message || 'Registration failed');
       }
     } catch (error) {
       console.error('Registration error:', error);
       setError('An error occurred during registration');
+      throw error;
     }
   };
 
@@ -217,6 +244,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const updateProfile = async (data: { name?: string; email?: string; currentPassword?: string; newPassword?: string }) => {
+    try {
+      setError(null);
+      const response = await authApi.updateProfile(data);
+      if (response.status === 'success' && response.data) {
+        setUser(response.data);
+      } else {
+        setError(response.message || 'Failed to update profile');
+      }
+    } catch (error) {
+      console.error('Profile update error:', error);
+      setError('An error occurred while updating profile');
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -231,6 +273,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setToken: handleSetToken,
         setUser,
         handleSocialLogin,
+        updateProfile,
       }}
     >
       {children}

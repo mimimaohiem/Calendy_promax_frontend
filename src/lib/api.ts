@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getCookie, deleteCookie } from 'cookies-next';
+import { getCookie, deleteCookie, setCookie } from 'cookies-next';
 import { ApiResponse, LoginRequest, RegisterRequest, User, EventType, Booking, CreateEventTypeRequest, CreateBookingRequest, GoogleLoginResponse, GoogleCallbackResponse } from '@/types/api';
 
 const api = axios.create({
@@ -8,7 +8,8 @@ const api = axios.create({
     'Content-Type': 'application/json',
     'Accept': 'application/json',
   },
-  withCredentials: false
+  withCredentials: false,
+  timeout: 60000 // Increase default timeout to 60 seconds
 });
 console.log();
 // Add token to requests if it exists
@@ -54,23 +55,38 @@ api.interceptors.response.use(
     console.log('=======================');
     return response;
   },
-  (error) => {
-    console.log('=== API Error Details ===');
-    console.log('URL:', error.config?.url);
-    console.log('Status:', error.response?.status);
-    console.log('Error:', error.message);
-    console.log('Request Headers Used:', error.config?.headers);
-    console.log('Authorization Used:', error.config?.headers.Authorization);
-    console.log('Response:', error.response?.data);
-    console.log('=======================');
+  async (error) => {
+    const originalRequest = error.config;
     
-    if (error.response?.status === 401) {
-      console.log('API Response Interceptor - Unauthorized');
-      // Only redirect to login if we're not already on the login page
-      if (!window.location.pathname.includes('/login')) {
-        window.location.href = '/login';
+    // If error is 401 and we haven't retried yet
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+      
+      try {
+        // Try to refresh token
+        const response = await api.post('/auth/refresh');
+        const { token } = response.data;
+        
+        // Update token in cookie
+        setCookie('token', token, { 
+          maxAge: 60 * 60 * 24 * 7, // 7 days
+          path: '/',
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax'
+        });
+        
+        // Retry original request with new token
+        originalRequest.headers.Authorization = `Bearer ${token}`;
+        return api(originalRequest);
+      } catch (refreshError) {
+        // If refresh fails, redirect to login
+        if (!window.location.pathname.includes('/login')) {
+          window.location.href = '/login';
+        }
+        return Promise.reject(refreshError);
       }
     }
+    
     return Promise.reject(error);
   }
 );
@@ -113,6 +129,12 @@ export const authApi = {
     return response.data;
   },
 
+  updateProfile: async (data: { name?: string; email?: string; currentPassword?: string; newPassword?: string }): Promise<ApiResponse<User>> => {
+    console.log('API Request:', { url: '/user/profile', method: 'PUT', data });
+    const response = await api.put('/user/profile', data);
+    return response.data;
+  },
+
   // Google login
   googleLogin: async (): Promise<ApiResponse<GoogleLoginResponse>> => {
     try {
@@ -124,7 +146,17 @@ export const authApi = {
     }
   },
 
-  // Finalize Google Linking (Called by frontend callback after Google redirect)
+  // Google callback
+  googleCallback: async (params: { code: string; state?: string }): Promise<ApiResponse<GoogleCallbackResponse>> => {
+    try {
+      const response = await api.get('/auth/google/callback', { params });
+      return response.data;
+    } catch (error) {
+      console.error('Google callback error:', error);
+      throw error;
+    }
+  },
+
   finalizeGoogleLinking: async (data: { code: string; state?: string }): Promise<ApiResponse<GoogleCallbackResponse>> => {
     try {
       // This should be an authenticated POST request to the new backend endpoint
@@ -135,7 +167,7 @@ export const authApi = {
       throw error;
     }
   },
-
+  
   // Update Google information
   updateGoogleInfo: async (data: { google_id: string; avatar?: string }): Promise<ApiResponse<User>> => {
     console.log('API Request:', { url: '/user/google-info', method: 'POST', data });
@@ -143,7 +175,7 @@ export const authApi = {
     return response.data;
   },
 
-  // Google link (Initiates redirect)
+  // Google link
   googleLink: async (): Promise<ApiResponse<GoogleLoginResponse>> => {
     try {
       const response = await api.get('/auth/google/link/redirect');

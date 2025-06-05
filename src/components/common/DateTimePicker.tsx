@@ -8,6 +8,7 @@ interface DateTimePickerProps {
   required?: boolean;
   className?: string;
   error?: string;
+  label?: string;
 }
 
 export const DateTimePicker: React.FC<DateTimePickerProps> = ({
@@ -17,6 +18,7 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
   required,
   className,
   error,
+  label,
 }) => {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onChange(e.target.value || null);
@@ -24,6 +26,11 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
 
   return (
     <div className="w-full">
+      {label && (
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          {label}
+        </label>
+      )}
       <input
         type="datetime-local"
         name={name}
