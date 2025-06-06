@@ -32,7 +32,7 @@ export default function DashboardLayout({
             <div className="flex">
               <div className="flex flex-shrink-0 items-center">
                 <Link href="/dashboard" className="text-2xl font-bold text-blue-600">
-                  Calendy Plus
+                  Liblot
                 </Link>
               </div>
               <div className="hidden sm:ml-6 sm:flex sm:space-x-8">

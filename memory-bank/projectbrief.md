@@ -1,4 +1,4 @@
-# Calendly Clone - Project Brief
+# Liblot - Project Brief
 
 ## Project Overview
 A Calendly-like scheduling system built with Next.js, featuring a modern UI and mock backend functionality. The system allows creators to set up their availability and bookers to schedule meetings efficiently.

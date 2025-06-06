@@ -258,11 +258,13 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     <div className="flex flex-col min-h-screen bg-gray-50">
       {/* Header */}
       <div className="flex items-center justify-between px-8 py-4 border-b bg-white sticky top-0 z-10">
-        <div className="flex items-center gap-2">
-          <span className="w-3 h-3 rounded-full bg-purple-500 mr-2" />
-          <h2 className="text-lg font-semibold">{formData.name || 'New Meeting'}</h2>
+        <div className="flex items-center gap-2 min-w-0"> {/* Thêm min-w-0 để kích hoạt text overflow */}
+          <span className="w-3 h-3 rounded-full bg-purple-500 mr-2 flex-shrink-0" /> {/* Thêm flex-shrink-0 */}
+          <h2 className="text-lg font-semibold break-words overflow-hidden whitespace-normal"> {/* Thêm whitespace-normal */}
+            {formData.name || 'New Meeting'}
+          </h2>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 flex-shrink-0"> {/* Thêm flex-shrink-0 */}
           <Button
             type="submit"
             form="event-type-form"
@@ -283,16 +285,21 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
             </div>
             <div className="flex flex-col md:flex-row">
               {/* Event Info */}
-              <div className="flex-1 p-6 border-r border-gray-100">
+              <div className="flex-1 p-6 border-r border-gray-100 overflow-hidden">
                 <div className="mb-4">
                   <div className="text-gray-700 font-medium">{user?.name || 'Loading...'}</div>
-                  <div className="text-2xl font-bold mt-1">{formData.name || 'New Meeting'}</div>
+                  <div className="text-2xl font-bold mt-1 break-words">{formData.name || 'New Meeting'}</div>
                   <div className="flex items-center gap-2 text-gray-500 mt-2">
                     <span>🕒 {formData.duration} min</span>
                   </div>
                   <div className="flex items-center gap-2 text-gray-500 mt-1">
                     <span>{formData.location === 'google_meet' ? 'Google Meet' : 'Offline'}</span>
                   </div>
+                  {formData.description && (
+                    <div className="mt-4 text-gray-600 break-words whitespace-pre-wrap max-h-24 overflow-y-auto">
+                      {formData.description}
+                    </div>
+                  )}
                 </div>
               </div>
               {/* Calendar Mockup */}
@@ -423,11 +430,13 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                               <span className="font-medium">Current scheduled time:</span>{' '}
                               {(() => {
                                 const [date, time] = formData.scheduled_time.split('T');
+                                const [year, month, day] = date.split('-'); // Tách YYYY, MM, DD
+                                const formattedDate = `${month}/${day}/${year}`;
                                 const [hours, minutes] = time.split(':');
                                 const hour = parseInt(hours);
                                 const ampm = hour >= 12 ? 'PM' : 'AM';
                                 const hour12 = hour % 12 || 12;
-                                return `${date} ${hour12}:${minutes} ${ampm}`;
+                                return `${formattedDate} ${hour12}:${minutes} ${ampm}`;
                               })()}
                             </p>
                           </div>
@@ -440,13 +449,25 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                 {/* Event Name */}
                 <div>
                   <Input
-                    label="Event Name"
+                    label="Event Name*"
                     name="name"
                     value={formData.name}
                     onChange={handleInputChange}
                     required
                     error={error}
                     placeholder="Enter a name for your event type"
+                  />
+                </div>
+
+                {/* Event description  */}
+                <div>
+                  <Input
+                    label="Description"
+                    name="description"  // Đổi từ "name" thành "description" để khớp với formData
+                    value={formData.description}
+                    onChange={handleInputChange}
+                    error={error}
+                    placeholder="Enter description for your event type"
                   />
                 </div>
               </CardContent>
@@ -458,16 +479,22 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                 <CardTitle>Duration</CardTitle>
               </CardHeader>
               <CardContent>
-                <Input
-                  label="Duration (minutes)"
-                  name="duration"
-                  type="number"
-                  value={formData.duration}
-                  onChange={handleInputChange}
-                  required
-                  min="15"
-                  step="15"
-                />
+                <div>
+                  <label htmlFor="duration" className="block text-sm font-medium text-gray-700 mb-1">Duration (minutes)</label>
+                  <select
+                    id="duration"
+                    name="duration"
+                    value={formData.duration}
+                    onChange={handleInputChange}
+                    required
+                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                  >
+                    <option value={15}>15 minutes</option>
+                    <option value={30}>30 minutes</option>
+                    <option value={45}>45 minutes</option>
+                    <option value={60}>60 minutes</option>
+                  </select>
+                </div>
               </CardContent>
             </Card>
 

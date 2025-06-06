@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { authApi } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function RegistrationForm() {
   const router = useRouter();
+  const { register } = useAuth();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -21,10 +22,10 @@ export default function RegistrationForm() {
     setIsLoading(true);
 
     try {
-      await authApi.register(formData);
-      router.push('/login');
+      await register(formData.name, formData.email, formData.password, formData.confirm_password);
+      router.push('/dashboard');
     } catch (error: any) {
-      setError(error.response?.data?.message || 'Registration failed');
+      setError(error.message || 'Registration failed');
     } finally {
       setIsLoading(false);
     }

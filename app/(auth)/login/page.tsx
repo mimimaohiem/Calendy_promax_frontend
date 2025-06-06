@@ -104,7 +104,7 @@ export default function LoginPage() {
         />
         <div className="absolute inset-0 bg-black/30" />
         <div className="absolute inset-0 flex flex-col justify-center items-center text-white p-12 z-10">
-          <h1 className="text-5xl font-bold mb-6">Calendy Plus</h1>
+          <h1 className="text-5xl font-bold mb-6">Liblot</h1>
           <p className="text-xl text-center max-w-md mb-8">
             Your all-in-one solution for managing appointments, events, and schedules with ease.
           </p>

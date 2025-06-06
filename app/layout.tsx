@@ -4,13 +4,13 @@ import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 
 const inter = Inter({
-  subsets: ["latin"],
+  subsets: ["vietnamese"],
   variable: "--font-inter",
 });
 
 export const metadata: Metadata = {
-  title: "Calendly Clone",
-  description: "A Calendly clone built with Next.js and Laravel",
+  title: "Liblot",
+  description: "A Liblot built with Next.js and Laravel",
 };
 
 export default function RootLayout({

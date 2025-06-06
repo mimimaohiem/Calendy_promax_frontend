@@ -5,12 +5,11 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
-import { authApi } from '@/lib/api';
 import { toast } from 'react-hot-toast';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { login, handleSocialLogin } = useAuth();
+  const { register } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,21 +62,9 @@ export default function RegisterPage() {
     }
 
     try {
-      const response = await authApi.register({
-        name,
-        email,
-        password,
-        confirm_password: passwordConfirmation,
-      });
-
-      if (response.status === 'success' && response.data) {
-        const { token, user } = response.data;
-        handleSocialLogin(token, user);
-        toast.success('Registration successful!');
-        router.push('/dashboard');
-      } else {
-        setError(response.message || 'Registration failed');
-      }
+      await register(name, email, password, passwordConfirmation);
+      toast.success('Registration successful!');
+      router.push('/dashboard');
     } catch (err: any) {
       console.error('Registration error:', err);
       const errors = err.response?.data?.errors;
@@ -85,7 +72,7 @@ export default function RegisterPage() {
         const firstError = Object.values(errors)[0];
         setError(Array.isArray(firstError) ? firstError[0] : firstError);
       } else {
-        setError(err.response?.data?.message || 'Registration failed. Please try again.');
+        setError(err.message || 'Registration failed. Please try again.');
       }
     } finally {
       setIsLoading(false);
