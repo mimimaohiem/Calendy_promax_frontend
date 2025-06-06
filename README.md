@@ -1,6 +1,6 @@
-# Calendly Clone Frontend
+# Liblot Frontend
 
-This is the frontend application for the Calendly clone project, built with Next.js and Tailwind CSS.
+This is the frontend application for the Liblot project, built with Next.js and Tailwind CSS.
 
 ## Requirements
 

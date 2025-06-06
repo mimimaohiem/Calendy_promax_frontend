@@ -179,13 +179,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const register = async (name: string, email: string, password: string) => {
+  const register = async (name: string, email: string, password: string, confirm_password: string) => {
     try {
       setError(null);
       // Clear old data first
       clearAuthData();
 
-      const response = await authApi.register({ name, email, password, confirm_password: password });
+      const response = await authApi.register({ name, email, password, confirm_password });
       if (response.status === 'success' && response.data) {
         // Set token in cookie first
         const cookieOptions = {
@@ -196,7 +196,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
         setCookie('token', response.data.token, cookieOptions);
         
-        // Then set auth data
+        // Set token in state
+        setToken(response.data.token);
+        
+        // Set user data directly from response
+        if (response.data.user) {
+          setUser(response.data.user);
+        }
+        
+        // Then fetch fresh user data
         await setAuthData(response.data.token);
         return response.data;
       } else {
