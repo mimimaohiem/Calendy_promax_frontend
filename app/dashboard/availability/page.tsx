@@ -35,6 +35,24 @@ function hasOverlap(ranges: { start: string; end: string }[]) {
   return false;
 }
 
+function hasOverlappingRangesInAvailability(availability: Availability): { hasOverlap: boolean; day?: number; date?: string } {
+  // Check weekly availability
+  for (const day of availability.weekly) {
+    if (day.available && hasOverlap(day.ranges)) {
+      return { hasOverlap: true, day: day.day };
+    }
+  }
+
+  // Check date-specific availability
+  for (const dateData of availability.date_specific) {
+    if (hasOverlap(dateData.ranges)) {
+      return { hasOverlap: true, date: dateData.date };
+    }
+  }
+
+  return { hasOverlap: false };
+}
+
 interface Availability {
   weekly: Array<{
     day: number;
@@ -200,6 +218,24 @@ export default function AvailabilityPage() {
 
   const handleSave = async () => {
     try {
+      // Check for overlapping time ranges
+      const overlapCheck = hasOverlappingRangesInAvailability(availability);
+      if (overlapCheck.hasOverlap) {
+        let message = 'Cannot save: Overlapping time ranges found';
+        if (overlapCheck.day !== undefined) {
+          const dayName = daysOfWeek.find(d => d.value === overlapCheck.day)?.name;
+          message += ` in ${dayName}`;
+        } else if (overlapCheck.date) {
+          message += ` on ${overlapCheck.date}`;
+        }
+        setNotification({
+          show: true,
+          message,
+          type: 'error'
+        });
+        return;
+      }
+
       setLoading(true);
       const response = await availabilityApi.update(availability);
       if (response.status === 'success') {
@@ -228,39 +264,115 @@ export default function AvailabilityPage() {
   };
 
   const handleAddDate = () => {
-    if (!newDate || availability.date_specific.some(d => d.date === newDate)) return;
-    setAvailability(prev => ({
-      ...prev,
-      date_specific: [...prev.date_specific, { date: newDate, ranges: [{ start: '09:00', end: '17:00' }] }]
-    }));
+    // Get today's date in local timezone
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    const todayString = `${year}-${month}-${day}`;
+
+    if (!newDate) {
+      setNotification({
+        show: true,
+        message: 'Please select a date',
+        type: 'error'
+      });
+      return;
+    }
+
+    // Compare dates in YYYY-MM-DD format
+    if (newDate < todayString) {
+      setNotification({
+        show: true,
+        message: 'Cannot select a date in the past',
+        type: 'error'
+      });
+      return;
+    }
+
+    if (availability.date_specific.some(d => d.date === newDate)) {
+      setNotification({
+        show: true,
+        message: 'This date has already been added',
+        type: 'error'
+      });
+      return;
+    }
+
+    setAvailability(prev => {
+      const newAvailability = {
+        ...prev,
+        date_specific: [...prev.date_specific, { date: newDate, ranges: [{ start: '09:00', end: '17:00' }] }]
+      };
+
+      // Check for overlapping ranges in the new date
+      const dateData = newAvailability.date_specific[newAvailability.date_specific.length - 1];
+      if (hasOverlap(dateData.ranges)) {
+        setNotification({
+          show: true,
+          message: `Warning: Overlapping time ranges detected for ${dateData.date}. Changes will not be saved.`,
+          type: 'error'
+        });
+      }
+
+      return newAvailability;
+    });
     setNewDate('');
   };
 
   const handleDateRangeChange = (dateIdx: number, rangeIdx: number, field: 'start' | 'end', value: string) => {
-    setAvailability(prev => ({
-      ...prev,
-      date_specific: prev.date_specific.map((d, i) =>
-        i === dateIdx
-          ? {
-              ...d,
-              ranges: d.ranges.map((r, j) =>
-                j === rangeIdx ? { ...r, [field]: value } : r
-              ),
-            }
-          : d
-      )
-    }));
+    setAvailability(prev => {
+      const newAvailability = {
+        ...prev,
+        date_specific: prev.date_specific.map((d, i) =>
+          i === dateIdx
+            ? {
+                ...d,
+                ranges: d.ranges.map((r, j) =>
+                  j === rangeIdx ? { ...r, [field]: value } : r
+                ),
+              }
+            : d
+        )
+      };
+
+      // Check for overlapping ranges in the modified date
+      const dateData = newAvailability.date_specific[dateIdx];
+      if (hasOverlap(dateData.ranges)) {
+        setNotification({
+          show: true,
+          message: `Warning: Overlapping time ranges detected for ${dateData.date}. Changes will not be saved.`,
+          type: 'error'
+        });
+      }
+
+      return newAvailability;
+    });
   };
 
   const handleAddDateRange = (dateIdx: number) => {
-    setAvailability(prev => ({
-      ...prev,
-      date_specific: prev.date_specific.map((d, i) =>
-        i === dateIdx
-          ? { ...d, ranges: [...d.ranges, { start: '09:00', end: '17:00' }] }
-          : d
-      )
-    }));
+    setAvailability(prev => {
+      const newAvailability = {
+        ...prev,
+        date_specific: prev.date_specific.map((d, i) =>
+          i === dateIdx
+            ? { ...d, ranges: [...d.ranges, { start: '09:00', end: '17:00' }] }
+            : d
+        )
+      };
+
+      // Check for overlapping ranges in the modified date
+      const dateData = newAvailability.date_specific[dateIdx];
+      if (hasOverlap(dateData.ranges)) {
+        setNotification({
+          show: true,
+          message: `Warning: Overlapping time ranges detected for ${dateData.date}. Changes will not be saved.`,
+          type: 'error'
+        });
+      }
+
+      return newAvailability;
+    });
   };
 
   const handleRemoveDateRange = (dateIdx: number, rangeIdx: number) => {
