@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { authApi } from '@/lib/api';
 import { Button, Input } from '@/components/common';
 import { Loading } from '@/components/common';
+import { toast } from 'react-hot-toast';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,17 +18,50 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoginInitiated, setGoogleLoginInitiated] = useState(false);
 
+  useEffect(() => {
+    // Check URL parameters for verification status
+    const searchParams = new URLSearchParams(window.location.search);
+    const verified = searchParams.get('verified');
+    const error = searchParams.get('error');
+
+    if (verified === 'true') {
+      toast.success('Email verified successfully! You can now login.', {
+        duration: 10000
+      });
+    } else if (error === 'user_not_found') {
+      toast.error('User not found. Please register first.', {
+        duration: 10000
+      });
+    } else if (error === 'already_verified') {
+      toast('Your email is already verified. Please login.', {
+        duration: 10000
+      });
+    }
+
+    // Clean up URL parameters
+    if (verified || error) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
     try {
-      const response = await login(email, password);
-      console.log('response', response);
+      await login(email, password);
       router.push('/dashboard');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to login');
+      console.error('Login error:', err);
+      const errorMessage = err.response?.data?.message || err.message || 'Login failed';
+      
+      // Handle account not activated error
+      if (err.response?.status === 403 && errorMessage.includes('not activated')) {
+        setError('Your account is not activated. Please check your email for the verification link.');
+      } else {
+        setError(errorMessage);
+      }
     } finally {
       setLoading(false);
     }
@@ -219,7 +253,7 @@ export default function LoginPage() {
                   d="M12.545,10.239v3.821h5.445c-0.712,2.315-2.647,3.972-5.445,3.972c-3.332,0-6.033-2.701-6.033-6.032s2.701-6.032,6.033-6.032c1.498,0,2.866,0.549,3.921,1.453l2.814-2.814C17.503,2.988,15.139,2,12.545,2C7.021,2,2.543,6.477,2.543,12s4.478,10,10.002,10c8.396,0,10.249-7.85,9.426-11.748L12.545,10.239z"
                 />
               </svg>
-              {loading ? 'Redirecting...' : 'Sign in with Google'}
+              {loading ? 'Sign in with Google' : 'Sign in with Google'}
             </button>
           </div>
         </form>

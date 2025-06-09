@@ -345,8 +345,9 @@ export default function OneToOneBookingPage() {
       return false;
     }
 
+    // Check if it's a holiday - return false if it is
     if (availabilityRules.holidays.some(holiday => holiday.date === checkDateString)) {
-      return true;
+      return false;
     }
 
     const dateSpecific = availabilityRules.date_specific.find(d => d.date === checkDateString);
@@ -538,7 +539,7 @@ export default function OneToOneBookingPage() {
                     </span>
                   </div>
                   {eventType.description && (
-                    <div className="mt-4 text-gray-600">
+                    <div className="mt-4 text-gray-600 overflow-y-auto break-words whitespace-pre-wrap w-full max-w-[300px]">
                       {eventType.description}
                     </div>
                   )}

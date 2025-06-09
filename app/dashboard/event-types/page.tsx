@@ -55,11 +55,6 @@ export default function EventTypesPage() {
   };
 
   const handleCreateClick = async () => {
-    if (!user?.auth_providers?.some(provider => provider.provider === 'google')) {
-      setShowGooglePopup(true);
-      return;
-    }
-
     try {
       // Check if user has set up availability
       const response = await availabilityApi.get();
@@ -74,6 +69,7 @@ export default function EventTypesPage() {
       router.push('/dashboard/event-types/new');
     } catch (error) {
       console.error('Failed to check availability:', error);
+      router.push('/dashboard/availability');
       setError('Failed to check availability. Please try again.');
     }
   };

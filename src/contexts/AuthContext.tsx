@@ -187,25 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const response = await authApi.register({ name, email, password, confirm_password });
       if (response.status === 'success' && response.data) {
-        // Set token in cookie first
-        const cookieOptions = {
-          maxAge: 60 * 60 * 24 * 7, // 7 days
-          path: '/',
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax' as const,
-        };
-        setCookie('token', response.data.token, cookieOptions);
-        
-        // Set token in state
-        setToken(response.data.token);
-        
-        // Set user data directly from response
-        if (response.data.user) {
-          setUser(response.data.user);
-        }
-        
-        // Then fetch fresh user data
-        await setAuthData(response.data.token);
+        // Don't set token or user data since they need to verify email first
         return response.data;
       } else {
         setError(response.message || 'Registration failed');

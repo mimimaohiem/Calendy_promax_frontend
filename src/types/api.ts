@@ -87,7 +87,30 @@ export interface CreateEventTypeRequest {
   duration: number;
   location: string;
   description?: string;
-  availability_rules: any;
+  type: 'one_on_one' | 'group';
+  availability_rules?: {
+    weekly: Array<{
+      day: number;
+      available: boolean;
+      ranges: Array<{
+        start: string;
+        end: string;
+      }>;
+    }>;
+    date_specific: Array<{
+      date: string;
+      available: boolean;
+      ranges: Array<{
+        start: string;
+        end: string;
+      }>;
+    }>;
+    holidays: Array<{
+      date: string;
+      name: string;
+    }>;
+    timezone: string;
+  };
 }
 
 export interface CreateBookingRequest {

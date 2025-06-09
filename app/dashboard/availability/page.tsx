@@ -109,7 +109,7 @@ export default function AvailabilityPage() {
     if (notification.show) {
       timeoutId = setTimeout(() => {
         setNotification(prev => ({ ...prev, show: false }));
-      }, 3000); // Hide after 3 seconds
+      }, 10000); // Hide after 10 seconds
     }
     return () => {
       if (timeoutId) {
@@ -154,11 +154,6 @@ export default function AvailabilityPage() {
       }
     } catch (error) {
       console.error('Failed to load availability:', error);
-      setNotification({
-        show: true,
-        message: 'Data not found',
-        type: 'error'
-      });
     } finally {
       setLoading(false);
     }

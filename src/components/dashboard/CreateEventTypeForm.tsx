@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation'; // Corrected import for App Router
 import { eventTypeApi } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
+import GoogleLinkPopup from '@/components/dashboard/GoogleLinkPopup';
 
 interface AvailabilityRule {
   daysOfWeek: number[]; // 0 for Sunday, 1 for Monday, etc.
@@ -12,6 +14,7 @@ interface AvailabilityRule {
 
 export default function CreateEventTypeForm() {
   const router = useRouter();
+  const { user } = useAuth();
   const [eventName, setEventName] = useState('');
   const [duration, setDuration] = useState(30);
   const [location, setLocation] = useState('');
@@ -21,6 +24,7 @@ export default function CreateEventTypeForm() {
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>([1, 2, 3, 4, 5]); // Default Mon-Fri
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('17:00');
+  const [showGooglePopup, setShowGooglePopup] = useState(false);
 
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -105,7 +109,20 @@ export default function CreateEventTypeForm() {
         duration,
         location,
         description,
-        availability_rules: availabilityRules
+        type: 'one_on_one',
+        availability_rules: {
+          weekly: daysOfWeek.map(day => ({
+            day,
+            available: true,
+            ranges: [{
+              start: startTime,
+              end: endTime
+            }]
+          })),
+          date_specific: [],
+          holidays: [],
+          timezone: 'Asia/Bangkok'
+        }
       });
 
       if (response.status === 'success') {
@@ -132,6 +149,13 @@ export default function CreateEventTypeForm() {
   };
 
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  const handleLocationClick = () => {
+    if (!user?.auth_providers?.some(provider => provider.provider === 'google')) {
+      setShowGooglePopup(true);
+      return;
+    }
+  };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 bg-white p-8 rounded-lg shadow-md w-full max-w-2xl mx-auto">
@@ -166,8 +190,20 @@ export default function CreateEventTypeForm() {
 
       <div>
         <label htmlFor="location" className="block text-sm font-medium text-gray-700">Location (e.g., Zoom, Phone, In-person)</label>
-        <input id="location" type="text" value={location} onChange={(e) => setLocation(e.target.value)}
-          className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500" />
+        <input 
+          id="location" 
+          type="text" 
+          value={location} 
+          onChange={(e) => setLocation(e.target.value)}
+          onClick={handleLocationClick}
+          className={`mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 ${
+            !user?.auth_providers?.some(provider => provider.provider === 'google') ? 'cursor-not-allowed opacity-50' : ''
+          }`}
+          disabled={!user?.auth_providers?.some(provider => provider.provider === 'google')}
+        />
+        {!user?.auth_providers?.some(provider => provider.provider === 'google') && (
+          <p className="mt-1 text-sm text-gray-500">Link your Google account to use Google Calendar locations</p>
+        )}
       </div>
 
       <div>
@@ -216,6 +252,15 @@ export default function CreateEventTypeForm() {
                 Back to Dashboard
             </button>
         </div>
+
+      {showGooglePopup && (
+        <GoogleLinkPopup
+          onClose={() => setShowGooglePopup(false)}
+          onSuccess={() => {
+            setShowGooglePopup(false);
+          }}
+        />
+      )}
     </form>
   );
 }

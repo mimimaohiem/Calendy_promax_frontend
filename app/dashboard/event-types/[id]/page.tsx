@@ -11,6 +11,7 @@ import { cn } from '@/utils/cn';
 import { Textarea } from '@/components/common';
 import { Select } from '@/components/common';
 import { DateTimePicker } from '@/components/common';
+import GoogleLinkPopup from '@/components/dashboard/GoogleLinkPopup';
 
 interface EventTypeFormData {
   name: string;
@@ -27,13 +28,13 @@ interface EventTypeFormData {
 }
 
 const daysOfWeek = [
+  { label: 'Sun', value: 0 },
   { label: 'Mon', value: 1 },
   { label: 'Tue', value: 2 },
   { label: 'Wed', value: 3 },
   { label: 'Thu', value: 4 },
   { label: 'Fri', value: 5 },
   { label: 'Sat', value: 6 },
-  { label: 'Sun', value: 0 },
 ];
 
 export default function EventTypePage({ params }: { params: { id: string } }) {
@@ -42,6 +43,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
+  const [showGooglePopup, setShowGooglePopup] = useState(false);
   const [availability, setAvailability] = useState<{
     weekly: Array<{
       day: number;
@@ -50,9 +52,13 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     }>;
     date_specific: Array<{
       date: string;
+      available: boolean;
       ranges: Array<{ start: string; end: string }>;
     }>;
-    holidays: string[];
+    holidays: Array<{
+      date: string;
+      name: string;
+    }>;
     timezone: string;
   } | null>(null);
   const [eventType, setEventType] = useState<EventType | null>(null);
@@ -70,6 +76,8 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     scheduled_time: null,
   });
   const isFirstRender = useRef(true);
+  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   const isNew = params.id === 'new';
 
@@ -98,7 +106,19 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     try {
       const response = await availabilityApi.get();
       if (response.status === 'success' && response.data) {
-        setAvailability(response.data);
+        // Transform the data to match our state structure
+        const transformedData = {
+          ...response.data,
+          date_specific: response.data.date_specific.map((ds: any) => ({
+            ...ds,
+            available: ds.ranges.length > 0
+          })),
+          holidays: response.data.holidays.map((date: string) => ({
+            date,
+            name: 'Holiday'
+          }))
+        };
+        setAvailability(transformedData);
         // Set initial form data based on availability
         const availableDays = response.data.weekly
           .filter(day => day.available)
@@ -173,6 +193,29 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     setError('');
     setIsSaving(true);
 
+    // Check Google link requirement for Google Meet
+    if (formData.location === 'google_meet' && !user?.auth_providers?.some(provider => provider.provider === 'google')) {
+      setError('You must link your Google account to use Google Meet location');
+      setIsSaving(false);
+      setShowGooglePopup(true);
+      return;
+    }
+
+    // Validate scheduled time for group meetings
+    if (formData.type === 'group' && formData.scheduled_time) {
+      const scheduledDate = new Date(formData.scheduled_time);
+      const now = new Date();
+      
+      // Add 15 minutes grace period
+      const gracePeriod = new Date(now.getTime() + 15 * 60000);
+      
+      if (scheduledDate < gracePeriod) {
+        setError('Meeting time must be at least 15 minutes in the future');
+        setIsSaving(false);
+        return;
+      }
+    }
+
     try {
       const eventTypeData = {
         name: formData.name,
@@ -190,7 +233,10 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
             available: formData.days.includes(day.value),
             ranges: formData.days.includes(day.value) ? [{ start: formData.startTime, end: formData.endTime }] : []
           })),
-          date_specific: availability?.date_specific || [],
+          date_specific: (availability?.date_specific || []).map(ds => ({
+            ...ds,
+            available: ds.ranges.length > 0
+          })),
           holidays: availability?.holidays || [],
           timezone: availability?.timezone || 'Asia/Bangkok'
         }
@@ -203,6 +249,9 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
         } else {
           console.error('Failed to create event type:', created.message);
           setError(created.message || 'Failed to create event type');
+          if (created.message?.includes('Google account')) {
+            setShowGooglePopup(true);
+          }
         }
       } else {
         const updated = await eventTypeApi.update(Number(params.id), eventTypeData);
@@ -211,11 +260,18 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
         } else {
           console.error('Failed to update event type:', updated.message);
           setError(updated.message || 'Failed to update event type');
+          if (updated.message?.includes('Google account')) {
+            setShowGooglePopup(true);
+          }
         }
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to save event type:', error);
-      setError('Failed to save event type');
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to save event type';
+      setError(errorMessage);
+      if (errorMessage.includes('Google account')) {
+        setShowGooglePopup(true);
+      }
     } finally {
       setIsSaving(false);
     }
@@ -223,27 +279,115 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    
+    // Apply character limits
+    if (name === 'name' && value.length > 100) return;
+    if (name === 'description' && value.length > 255) return;
+    
     setFormData(prev => ({
       ...prev,
       [name]: value
     }));
   };
 
-  const isDayAvailable = (day: number, dayOfWeek: number) => {
+  const handleLocationChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const value = e.target.value as 'google_meet' | 'offline';
+    if (value === 'google_meet' && !user?.auth_providers?.some(provider => provider.provider === 'google')) {
+      setShowGooglePopup(true);
+      return;
+    }
+    setFormData(prev => ({
+      ...prev,
+      location: value
+    }));
+  };
+
+  const isDayAvailable = (day: number, dayOfWeek: number, date: Date) => {
     if (!availability) return false;
     
-    // Check if it's a holiday
-    const date = new Date(2025, 4, day); // May 2025
-    const dateString = date.toISOString().split('T')[0];
-    if (availability.holidays.includes(dateString)) return false;
+    // Format date to YYYY-MM-DD in the event timezone
+    const formatter = new Intl.DateTimeFormat('en-CA', { 
+      year: 'numeric', 
+      month: '2-digit', 
+      day: '2-digit',
+      timeZone: availability.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone
+    });
+    const dateString = formatter.format(date);
+
+    // Check if it's a holiday - return false if it is
+    if (availability.holidays.some(holiday => holiday.date === dateString)) {
+      return false;
+    }
 
     // Check if there's a date-specific override
     const dateSpecific = availability.date_specific.find(d => d.date === dateString);
-    if (dateSpecific) return dateSpecific.ranges.length > 0;
+    if (dateSpecific) return dateSpecific.available;
 
-    // Check weekly availability (API uses 0=Sun, 1=Mon, ...)
+    // Check weekly availability
     const weeklyDay = availability.weekly.find(w => w.day === dayOfWeek);
     return weeklyDay?.available || false;
+  };
+
+  const getDaysInMonth = (date: Date) => {
+    return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  };
+
+  const getFirstDayOfMonth = (date: Date) => {
+    return new Date(date.getFullYear(), date.getMonth(), 1).getDay();
+  };
+
+  const handlePrevMonth = () => {
+    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1));
+  };
+
+  const handleNextMonth = () => {
+    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1));
+  };
+
+  const renderCalendar = () => {
+    const daysInMonth = getDaysInMonth(currentMonth);
+    const firstDayOfMonth = getFirstDayOfMonth(currentMonth);
+    const days = [];
+
+    // Add empty cells for days before the first day of the month
+    for (let i = 0; i < firstDayOfMonth; i++) {
+      days.push(<div key={`empty-${i}`} className="w-8 h-8"></div>);
+    }
+
+    // Add cells for each day of the month
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
+      const dayOfWeek = date.getDay();
+      const isAvailable = isDayAvailable(day, dayOfWeek, date);
+      const isSelected = selectedDate && 
+        selectedDate.getDate() === day && 
+        selectedDate.getMonth() === currentMonth.getMonth() && 
+        selectedDate.getFullYear() === currentMonth.getFullYear();
+
+      days.push(
+        <button
+          key={day}
+          type="button"
+          onClick={() => isAvailable && handleDateSelect(date)}
+          className={cn(
+            'px-2 py-1 rounded-full transition-colors',
+            isAvailable
+              ? 'bg-blue-100 text-blue-700 hover:bg-blue-200 cursor-pointer'
+              : 'text-gray-400 cursor-not-allowed',
+            isSelected && 'bg-blue-600 text-white hover:bg-blue-700'
+          )}
+          disabled={!isAvailable}
+        >
+          {day}
+        </button>
+      );
+    }
+
+    return days;
+  };
+
+  const handleDateSelect = (date: Date) => {
+    setSelectedDate(date);
   };
 
   if (isLoading) {
@@ -307,8 +451,23 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                 <div className="text-center font-medium mb-2">Select a Date & Time</div>
                 <div className="bg-gray-50 rounded-lg p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-gray-700 font-semibold">May 2025</span>
-                    <span className="text-gray-400">&gt;</span>
+                    <span className="text-gray-700 font-semibold">
+                      {currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}
+                    </span>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handlePrevMonth}
+                        className="text-gray-400 hover:text-gray-600"
+                      >
+                        &lt;
+                      </button>
+                      <button
+                        onClick={handleNextMonth}
+                        className="text-gray-400 hover:text-gray-600"
+                      >
+                        &gt;
+                      </button>
+                    </div>
                   </div>
                   <div className="grid grid-cols-7 gap-1 text-xs text-gray-500 mb-2">
                     {daysOfWeek.map(day => (
@@ -316,44 +475,11 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                     ))}
                   </div>
                   <div className="grid grid-cols-7 gap-1 text-sm">
-                    {/* Add empty cells for days before the 1st (Monday is the first column) */}
-                    {Array.from({ length: (new Date(2025, 4, 1).getDay() + 6) % 7 }, (_, i) => (
-                      <div key={`empty-${i}`} className="w-8 h-8"></div>
-                    ))}
-                    {Array.from({ length: 31 }, (_, i) => {
-                      const day = i + 1;
-                      // Calculate the day of week (0-6, where 0 is Sunday)
-                      const date = new Date(2025, 4, day); // Month is 0-based, so 4 is May
-                      const dayOfWeek = date.getDay(); // 0 is Sunday, 6 is Saturday
-                      const isAvailable = isDayAvailable(day, dayOfWeek);
-                      return (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => {
-                            if (isAvailable) {
-                              console.log(`Selected day: ${day}, day of week: ${dayOfWeek} (${daysOfWeek[dayOfWeek].label})`);
-                            }
-                          }}
-                          className={cn(
-                            'px-2 py-1 rounded-full transition-colors',
-                            isAvailable
-                              ? 'bg-blue-100 text-blue-700 hover:bg-blue-200 cursor-pointer'
-                              : 'text-gray-400 cursor-not-allowed'
-                          )}
-                          disabled={!isAvailable}
-                        >
-                          {day}
-                        </button>
-                      );
-                    })}
+                    {renderCalendar()}
                   </div>
                   <div className="mt-4 text-xs text-gray-500 text-center">
-                    Time zone<br />Indochina Time (10:09)
+                    Available days are highlighted in blue
                   </div>
-                </div>
-                <div className="mt-4 flex justify-center">
-                  <Button variant="secondary" size="sm">Troubleshoot</Button>
                 </div>
               </div>
             </div>
@@ -448,26 +574,40 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
 
                 {/* Event Name */}
                 <div>
-                  <Input
-                    label="Event Name*"
+                  <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+                    Event Name
+                    <span className="text-xs text-gray-500 ml-1">
+                      ({100 - formData.name.length} characters remaining)
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    id="name"
                     name="name"
                     value={formData.name}
                     onChange={handleInputChange}
+                    maxLength={100}
+                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
                     required
-                    error={error}
-                    placeholder="Enter a name for your event type"
                   />
                 </div>
 
                 {/* Event description  */}
                 <div>
-                  <Input
-                    label="Description"
-                    name="description"  // Đổi từ "name" thành "description" để khớp với formData
+                  <label htmlFor="description" className="block text-sm font-medium text-gray-700">
+                    Description
+                    <span className="text-xs text-gray-500 ml-1">
+                      ({255 - formData.description.length} characters remaining)
+                    </span>
+                  </label>
+                  <textarea
+                    id="description"
+                    name="description"
                     value={formData.description}
                     onChange={handleInputChange}
-                    error={error}
-                    placeholder="Enter description for your event type"
+                    maxLength={255}
+                    rows={3}
+                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
                   />
                 </div>
               </CardContent>
@@ -589,7 +729,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                           <h3 className="text-md font-semibold mt-4 mb-2">Holidays</h3>
                           <div className="flex flex-wrap gap-2">
                             {availability.holidays.map((holiday, idx) => (
-                              <span key={idx} className="text-sm text-gray-700">{holiday}</span>
+                              <span key={idx} className="text-sm text-gray-700">{holiday.date}</span>
                             ))}
                           </div>
                         </div>
@@ -631,6 +771,30 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
           </form>
         </div>
       </div>
+
+      {showGooglePopup && (
+        <GoogleLinkPopup
+          onClose={() => setShowGooglePopup(false)}
+          onSuccess={() => {
+            setShowGooglePopup(false);
+          }}
+        />
+      )}
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative" role="alert">
+          <strong className="font-bold">Error: </strong>
+          <span className="block sm:inline">{error}</span>
+          {error.includes('Google account') && (
+            <button
+              onClick={() => setShowGooglePopup(true)}
+              className="mt-2 text-sm text-red-600 hover:text-red-800 underline pl-2" /* Thêm padding-left */
+            >
+              Link Google Account Now
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 } 
