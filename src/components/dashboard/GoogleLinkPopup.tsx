@@ -40,7 +40,7 @@ export default function GoogleLinkPopup({ onClose, onSuccess }: GoogleLinkPopupP
       <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
         <h2 className="text-xl font-semibold mb-4">Link Google Account</h2>
         <p className="text-gray-600 mb-6">
-          Link your Google account to enable Google Calendar integration and other Google-related features.
+        Link your Google account to enable Google Calendar integration and Google Meeting.
         </p>
         
         {error && (

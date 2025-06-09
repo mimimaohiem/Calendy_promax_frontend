@@ -707,7 +707,7 @@ export default function GroupBookingPage() {
               {eventType.description && (
                 <div>
                   <h3 className="font-medium">Description</h3>
-                  <p className="text-gray-700 mt-1">{eventType.description}</p>
+                  <p className="text-gray-700 mt-1 overflow-y-auto break-words whitespace-pre-wrap">{eventType.description}</p>
                 </div>
               )}
             </CardContent>

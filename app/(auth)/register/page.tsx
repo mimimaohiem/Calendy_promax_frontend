@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -63,16 +63,53 @@ export default function RegisterPage() {
 
     try {
       await register(name, email, password, passwordConfirmation);
-      toast.success('Registration successful!');
-      router.push('/dashboard');
+      
+      // Show success toast
+      toast.success('Registration successful! Please check your email to verify your account.', {
+        duration: 5000,
+        position: 'top-right',
+        style: {
+          background: '#10B981',
+          color: '#fff',
+          padding: '16px',
+          borderRadius: '8px',
+        },
+      });
+      
+      // Wait for 5 seconds before redirecting
+      setTimeout(() => {
+        router.push('/login');
+      }, 5000);
     } catch (err: any) {
       console.error('Registration error:', err);
       const errors = err.response?.data?.errors;
       if (errors) {
         const firstError = Object.values(errors)[0];
-        setError(Array.isArray(firstError) ? firstError[0] : firstError);
+        const errorMessage = Array.isArray(firstError) ? firstError[0] : firstError;
+        setError(errorMessage);
+        toast.error(errorMessage, {
+          duration: 5000,
+          position: 'top-right',
+          style: {
+            background: '#EF4444',
+            color: '#fff',
+            padding: '16px',
+            borderRadius: '8px',
+          },
+        });
       } else {
-        setError(err.message || 'Registration failed. Please try again.');
+        const errorMessage = err.message || 'Registration failed. Please try again.';
+        setError(errorMessage);
+        toast.error(errorMessage, {
+          duration: 5000,
+          position: 'top-right',
+          style: {
+            background: '#EF4444',
+            color: '#fff',
+            padding: '16px',
+            borderRadius: '8px',
+          },
+        });
       }
     } finally {
       setIsLoading(false);
