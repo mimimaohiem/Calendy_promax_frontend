@@ -32,23 +32,23 @@ export default function EventTypesPage() {
       console.log('API Response:', res);
       
       if (res.status === 'success' && res.data) {
-        // If user is not loaded yet, show all event types
+        // If user is not loaded yet, show all Libink
         if (!user) {
           setEventTypes(res.data);
           return;
         }
         
-        // Filter event types by creator_id if user is loaded
+        // Filter Libink by creator_id if user is loaded
         const types = res.data.filter((et) => et.creator_id === user.id);
-        console.log('Filtered event types:', types);
+        console.log('Filtered Libink:', types);
         setEventTypes(types);
       } else {
-        console.error('Failed to load event types:', res.message);
-        setError(res.message || 'Failed to load event types');
+        console.error('Failed to load Libink:', res.message);
+        setError(res.message || 'Failed to load Libink');
       }
     } catch (error) {
-      console.error('Failed to load event types:', error);
-      setError('An error occurred while loading event types');
+      console.error('Failed to load Libink:', error);
+      setError('An error occurred while loading Libink');
     } finally {
       setIsLoading(false);
     }
@@ -65,7 +65,7 @@ export default function EventTypesPage() {
         return;
       }
 
-      // If availability is set up, proceed to create event type
+      // If availability is set up, proceed to create Libink
       router.push('/dashboard/event-types/new');
     } catch (error) {
       console.error('Failed to check availability:', error);
@@ -78,13 +78,13 @@ export default function EventTypesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Event Types</h1>
+          <h1 className="text-2xl font-semibold text-gray-900">Libink</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Create and manage your event types
+            Create and manage your Libink
           </p>
         </div>
         <Button onClick={handleCreateClick}>
-          Create New Event Type
+          Create New Libink
         </Button>
       </div>
       {isLoading ? (
@@ -96,7 +96,7 @@ export default function EventTypesPage() {
       ) : (
         <div>
           {eventTypes.length === 0 ? (
-            <div className="text-gray-500 text-center py-8">No event types found. Click "Create New Event Type" to add one.</div>
+            <div className="text-gray-500 text-center py-8">No Libink found. Click "Create New Libink" to add one.</div>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {eventTypes.map((eventType) => (

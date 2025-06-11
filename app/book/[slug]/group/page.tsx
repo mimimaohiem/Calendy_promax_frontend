@@ -103,6 +103,7 @@ export default function GroupBookingPage() {
   const [availableTimeSlots, setAvailableTimeSlots] = useState<TimeSlot[]>([]);
   const loadingRef = useRef(false);
   const isFirstRender = useRef(true);
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
   const [formData, setFormData] = useState<BookingFormData>({
     booker_name: '',
     booker_email: '',
@@ -139,17 +140,19 @@ export default function GroupBookingPage() {
 
   useEffect(() => {
     if (eventType?.type === 'group' && eventType.scheduled_time) {
-      const scheduledDate = new Date(eventType.scheduled_time);
+      // Get date and time parts directly from the ISO string to avoid timezone conversion issues
+      const dateString = eventType.scheduled_time.split('T')[0]; // YYYY-MM-DD
+      const timeString = eventType.scheduled_time.split('T')[1].substring(0, 5); // HH:mm
+      
+      // Create a Date object from the date string only, to avoid time shift
+      const scheduledDate = new Date(dateString);
+
       setSelectedDate(scheduledDate);
-      
-      // Extract time from scheduled_time (HH:mm format)
-      const timeString = eventType.scheduled_time.split('T')[1].substring(0, 5); // Get HH:mm format
-      
       setSelectedTime(timeString);
       setFormData(prev => ({
         ...prev,
-        selected_date: scheduledDate.toLocaleDateString('en-CA'), // YYYY-MM-DD format
-        selected_time: timeString, // HH:mm format
+        selected_date: dateString, // Directly use the YYYY-MM-DD string
+        selected_time: timeString,
       }));
     }
   }, [eventType]);
@@ -177,8 +180,11 @@ export default function GroupBookingPage() {
     try {
       loadingRef.current = true;
       setIsLoadingTimes(true);
-      // Format date to YYYY-MM-DD in local timezone
-      const formattedDate = selectedDate.toLocaleDateString('en-CA');
+      
+      // For group Libink, use the date directly from formData to avoid timezone issues
+      const formattedDate = eventType.type === 'group' && formData.selected_date 
+        ? formData.selected_date 
+        : selectedDate.toLocaleDateString('en-CA');
       
       const res = await bookingApi.getByEventTypeAndDate(
         eventType.id,
@@ -201,6 +207,17 @@ export default function GroupBookingPage() {
 
     const availabilityRules = eventType.availability_rules as unknown as AvailabilityRules;
 
+    const timeToMinutes = (timeString: string) => {
+      const [hours, minutes] = timeString.split(':').map(Number);
+      return hours * 60 + minutes;
+    };
+
+    const minutesToTime = (totalMinutes: number) => {
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+    };
+
     // Get event type timezone or use local timezone as fallback
     const eventTimezone = availabilityRules.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -211,10 +228,6 @@ export default function GroupBookingPage() {
     const selectedDateString = formatter.format(selectedDate);
     const dayOfWeek = selectedDate.getDay(); // Keep local day of week for weekly rules
 
-    console.log(`calculateAvailableTimeSlots for date: ${selectedDateString}, dayOfWeek: ${dayOfWeek}, timezone: ${eventTimezone}`);
-    console.log('Availability rules:', availabilityRules);
-
-    // Convert booked times to HH:mm format for comparison (assuming booked times are stored in a consistent format)
     const bookedTimes = new Set(
       existingBookings.map(booking => 
         booking.selected_time.substring(0, 5) // Convert "10:00:00" to "10:00"
@@ -225,96 +238,66 @@ export default function GroupBookingPage() {
 
     // Check if it's a holiday (compare with formatted selected date string)
     if (availabilityRules.holidays.some(holiday => holiday.date === selectedDateString)) {
-      console.log(`Match found in holidays for ${selectedDateString}`);
-      // For holidays, use the full day range
       timeRanges = [{ start: '00:00', end: '23:59' }];
     } else {
       // Check if there's a date-specific override (compare with formatted selected date string)
       const dateSpecific = availabilityRules.date_specific.find(d => {
-        console.log(`Comparing date_specific rule date ${d.date} with selected date ${selectedDateString}`);
         return d.date === selectedDateString;
       });
       if (dateSpecific) {
-        console.log('Match found in date_specific:', dateSpecific);
         timeRanges = dateSpecific.ranges;
       } else {
         // Use weekly availability
         const weeklyDay = availabilityRules.weekly.find(w => w.day === dayOfWeek);
-         console.log(`No date_specific or holiday match, checking weekly for dayOfWeek ${dayOfWeek}:`, weeklyDay);
         if (weeklyDay?.available) {
           timeRanges = weeklyDay.ranges;
         }
       }
     }
 
-    console.log('Using time ranges for slot generation:', timeRanges);
-
     const slots: TimeSlot[] = [];
 
     timeRanges.forEach(range => {
-      const [startHour, startMinute] = range.start.split(':').map(Number);
-      const [endHour, endMinute] = range.end.split(':').map(Number);
-      
-      // Create Date objects for comparison in the target timezone
-      // We need to be careful here to create Date objects that represent the times
-      // within the *selected day* in the *event's timezone*. 
-      // Constructing with YYYY-MM-DDTHH:mm:ss in the target timezone is tricky.
-      // A simpler approach is to work with time components and compare times relative to the day.
+      let rangeStartMinutes = timeToMinutes(range.start);
+      const rangeEndMinutes = timeToMinutes(range.end);
 
-       // For slot generation, let's stick to simple time strings and compare
-       // within the bounds of the range for the *current* day.
-
-       const rangeStartTime = new Date(`2000-01-01T${range.start}:00`);
-       const rangeEndTime = new Date(`2000-01-01T${range.end}:00`);
-
-       let slotStartTime = new Date(`2000-01-01T${range.start}:00`);
-
-       // Adjust start time to be at least 15 minutes from now if selecting today
+      // Grace period calculation
       const now = new Date();
-      // Need to get 'now' in the event's timezone to compare correctly
-      const nowInEventTimezone = new Date(now.toLocaleString('en-CA', { timeZone: eventTimezone }));
-      const gracePeriodInEventTimezone = new Date(nowInEventTimezone.getTime() + 15 * 60000);
+      const nowInEventTimezoneFormatted = new Intl.DateTimeFormat('en-CA', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit',
+        hourCycle: 'h23', // Use 24-hour format for easier parsing
+        timeZone: eventTimezone
+      }).format(now);
 
-      // Only apply grace period if the selected date is today in the event timezone
-      const todayInEventTimezoneString = formatter.format(now);
+      const [currentDateString, currentTimeString] = nowInEventTimezoneFormatted.split(', ');
+      const nowInEventTimezoneMinutes = timeToMinutes(currentTimeString.substring(0, 5)); // HH:mm
 
-      if (selectedDateString === todayInEventTimezoneString) {
-         // Compare times only
-         const slotStartTimeToday = new Date(`2000-01-01T${slotStartTime.toTimeString().slice(0, 8)}`); // Get time part only
-         const gracePeriodTimeToday = new Date(`2000-01-01T${gracePeriodInEventTimezone.toTimeString().slice(0, 8)}`); // Get time part only
+      const gracePeriodMinutes = nowInEventTimezoneMinutes + 15; // 15 minutes grace
 
-
-         if (slotStartTimeToday < gracePeriodTimeToday) {
-            // Find the next 15-minute increment after the grace period time
-            const nextSlotTimeToday = new Date(gracePeriodTimeToday);
-            const minutes = nextSlotTimeToday.getMinutes();
-            const remainder = minutes % 15;
-            if (remainder > 0) {
-              nextSlotTimeToday.setMinutes(minutes + (15 - remainder));
-            }
-            nextSlotTimeToday.setSeconds(0, 0);
-
-            // If the calculated next slot time is after the original slot start time for today, update slotStartTime
-             if (nextSlotTimeToday > slotStartTimeToday) {
-                // Update slotStartTime to the new time, keeping the date part arbitrary (e.g., 2000-01-01)
-                 slotStartTime = new Date(`2000-01-01T${nextSlotTimeToday.toTimeString().slice(0, 5)}:00`);
-             }
-         }
+      if (selectedDateString === currentDateString) {
+        if (rangeStartMinutes < gracePeriodMinutes) {
+          let nextSlotMinutes = gracePeriodMinutes;
+          const remainder = nextSlotMinutes % 15;
+          if (remainder > 0) {
+            nextSlotMinutes += (15 - remainder);
+          }
+          rangeStartMinutes = Math.max(rangeStartMinutes, nextSlotMinutes);
+        }
       }
 
+      let slotStartMinutes = rangeStartMinutes;
 
-      while (slotStartTime < rangeEndTime) {
-        const slotEndTime = new Date(slotStartTime.getTime() + eventType.duration * 60000);
+      while (slotStartMinutes < rangeEndMinutes) {
+        const slotEndMinutes = slotStartMinutes + eventType.duration;
 
-        // Ensure the slot end time is within the range end time
-        if (slotEndTime > rangeEndTime) {
+        if (slotEndMinutes > rangeEndMinutes) {
           break; // Stop generating slots for this range
         }
 
-        const slotStartString = slotStartTime.toTimeString().slice(0, 5);
-        const slotEndString = slotEndTime.toTimeString().slice(0, 5);
+        const slotStartString = minutesToTime(slotStartMinutes);
+        const slotEndString = minutesToTime(slotEndMinutes);
 
-        // Check if this slot overlaps with any booked time
         const isAvailable = !bookedTimes.has(slotStartString);
 
         slots.push({
@@ -323,14 +306,12 @@ export default function GroupBookingPage() {
           isAvailable,
         });
 
-        // Move to next slot (increment by 15 minutes)
-        slotStartTime.setMinutes(slotStartTime.getMinutes() + 15);
+        slotStartMinutes += 15;
       }
     });
 
     // Sort slots by start time
     slots.sort((a, b) => a.start.localeCompare(b.start));
-    console.log('Generated slots:', slots);
     setAvailableTimeSlots(slots);
   };
 
@@ -657,8 +638,17 @@ export default function GroupBookingPage() {
           <div className="w-full md:w-2/3 lg:w-3/5">
             <div className="bg-white rounded-lg shadow p-6 border">
               <div className="space-y-4">
+                {eventType.banner && (
+                  <div className="mb-4">
+                    <img 
+                      src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
+                      alt="Event banner"
+                      className="w-full h-48 object-cover rounded-lg"
+                    />
+                  </div>
+                )}
                 <div>
-                  <h3 className="text-lg font-semibold">Group Meeting Details</h3>
+                  <h3 className="text-lg font-semibold">{eventType.name}</h3>
                   <p className="text-gray-600 mt-1">
                     This is a group meeting with a maximum of {eventType.max_participants} participants.
                   </p>
@@ -681,6 +671,25 @@ export default function GroupBookingPage() {
                   <p className="text-gray-700 mt-1">
                     {eventType.location === 'google_meet' ? 'Google Meet' : eventType.location_details}
                   </p>
+                </div>
+                <div className="pt-4 border-t border-gray-100">
+                  <div className="text-sm font-medium text-gray-700">Hosted by</div>
+                  <div className="flex items-center gap-2 mt-2">
+                    <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
+                      {eventType.creator?.avatar ? (
+                        <img 
+                          src={`${apiUrl}/assets/uploads/users/avatars/${eventType.creator.avatar}`}
+                          alt={`${eventType.creator.name} avatar`}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-sm font-medium text-gray-600">
+                          {eventType.creator?.name?.[0] || 'U'}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-sm text-gray-600">{eventType.creator?.name || 'Unknown'}</div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -754,7 +763,7 @@ export default function GroupBookingPage() {
                 {eventType.type === 'group' && eventType.scheduled_time && (
                   <>
                     <div className="text-sm text-gray-600">
-                      Scheduled Date: {new Date(eventType.scheduled_time).toLocaleDateString('vi-VN')}
+                      Scheduled Date: {eventType.scheduled_time.split('T')[0]}
                     </div>
                     <div className="text-sm text-gray-600">
                       Scheduled Time: {eventType.scheduled_time.split('T')[1].substring(0, 8)}

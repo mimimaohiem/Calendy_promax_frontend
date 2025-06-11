@@ -65,7 +65,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* Event Types Card */}
+        {/* Libink Card */}
         <div className="bg-white overflow-hidden shadow rounded-lg">
           <div className="p-5">
             <div className="flex items-center">
@@ -88,7 +88,7 @@ export default function DashboardPage() {
               <div className="ml-5 w-0 flex-1">
                 <dl>
                   <dt className="text-sm font-medium text-gray-500 truncate">
-                    Event Types
+                    Libink
                   </dt>
                   <dd>
                     <div className="text-lg font-medium text-gray-900">
@@ -105,7 +105,7 @@ export default function DashboardPage() {
                 href="/dashboard/event-types"
                 className="font-medium text-blue-600 hover:text-blue-500"
               >
-                View all event types
+                View all Libink
               </Link>
             </div>
           </div>
@@ -254,7 +254,7 @@ export default function DashboardPage() {
                       d="M12 6v6m0 0v6m0-6h6m-6 0H6"
                     />
                   </svg>
-                  Create Your Event Types
+                  Create Your Libink
                 </Link>
               </div>
             </div>

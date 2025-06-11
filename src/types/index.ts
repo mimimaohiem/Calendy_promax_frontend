@@ -17,6 +17,7 @@ export interface EventType {
   slug: string;
   createdAt: string;
   updatedAt: string;
+  banner?: string;
 }
 
 export interface Availability {
