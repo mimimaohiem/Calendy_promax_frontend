@@ -18,7 +18,7 @@ interface AuthContextType {
   setToken: (token: string) => void;
   setUser: (user: User | null) => void;
   handleSocialLogin: (token: string, user: User) => void;
-  updateProfile: (data: { name?: string; email?: string; currentPassword?: string; newPassword?: string }) => Promise<void>;
+  updateProfile: (formData: FormData) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -234,14 +234,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const updateProfile = async (data: { name?: string; email?: string; currentPassword?: string; newPassword?: string }) => {
+  const updateProfile = async (formData: FormData) => {
     try {
       setError(null);
-      const response = await authApi.updateProfile(data);
-      if (response.status === 'success' && response.data) {
-        setUser(response.data);
+      const response = await authApi.updateProfile(formData);
+      if (response.data?.status === 'success' && response.data?.data) {
+        setUser(response.data.data);
       } else {
-        setError(response.message || 'Failed to update profile');
+        setError(response.data?.message || 'Failed to update profile');
       }
     } catch (error) {
       console.error('Profile update error:', error);

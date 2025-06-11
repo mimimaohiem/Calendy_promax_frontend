@@ -129,10 +129,20 @@ export const authApi = {
     return response.data;
   },
 
-  updateProfile: async (data: { name?: string; email?: string; currentPassword?: string; newPassword?: string }): Promise<ApiResponse<User>> => {
-    console.log('API Request:', { url: '/user/profile', method: 'PUT', data });
-    const response = await api.put('/user/profile', data);
-    return response.data;
+  updateProfile: async (formData: FormData) => {
+    try {
+      console.log('Sending profile update request...');
+      const response = await api.post('/profile/update', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      console.log('Profile update response:', response);
+      return response;
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      throw error;
+    }
   },
 
   // Google login
@@ -185,6 +195,35 @@ export const authApi = {
       throw error;
     }
   },
+
+  // Profile completion endpoints
+  checkProfileCompletion: async () => {
+    try {
+      console.log('Checking profile completion...');
+      const response = await api.get('/profile/completion');
+      console.log('Profile completion check response:', response);
+      return response;
+    } catch (error) {
+      console.error('Error checking profile completion:', error);
+      throw error;
+    }
+  },
+  
+  completeProfile: async (formData: FormData) => {
+    try {
+      console.log('Sending profile completion request...');
+      const response = await api.post('/profile/complete', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      console.log('Profile completion response:', response);
+      return response;
+    } catch (error) {
+      console.error('Error completing profile:', error);
+      throw error;
+    }
+  },
 };
 
 // Event Type API
@@ -206,15 +245,23 @@ export const eventTypeApi = {
     return response.data;
   },
 
-  create: async (data: CreateEventTypeRequest): Promise<ApiResponse<EventType>> => {
+  create: async (data: FormData): Promise<ApiResponse<EventType>> => {
     console.log('API Request:', { url: '/event-types', method: 'POST', data });
-    const response = await api.post('/event-types', data);
+    const response = await api.post('/event-types', data, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
     return response.data;
   },
 
-  update: async (id: number, data: Partial<CreateEventTypeRequest>): Promise<ApiResponse<EventType>> => {
+  update: async (id: number, data: FormData): Promise<ApiResponse<EventType>> => {
     console.log('API Request:', { url: `/event-types/${id}`, method: 'PUT', data });
-    const response = await api.put(`/event-types/${id}`, data);
+    const response = await api.post(`/event-types/${id}?_method=PUT`, data, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
     return response.data;
   },
 
@@ -304,4 +351,4 @@ export const availabilityApi = {
   },
 };
 
-export default api; 
+export { api }; 

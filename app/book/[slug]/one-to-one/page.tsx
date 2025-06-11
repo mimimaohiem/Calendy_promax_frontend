@@ -91,6 +91,7 @@ export default function OneToOneBookingPage() {
   const [availableTimeSlots, setAvailableTimeSlots] = useState<TimeSlot[]>([]);
   const loadingRef = useRef(false);
   const isFirstRender = useRef(true);
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
   const [formData, setFormData] = useState<BookingFormData>({
     booker_name: '',
     booker_email: '',
@@ -170,56 +171,59 @@ export default function OneToOneBookingPage() {
   const calculateAvailableTimeSlots = (existingBookings: Booking[]) => {
     if (!eventType || !selectedDate) return;
 
-    const availabilityRules = eventType.availability_rules as {
-      weekly: Array<{
-        day: number;
-        available: boolean;
-        ranges: Array<{ start: string; end: string }>;
-      }>;
-      date_specific: Array<{
-        date: string;
-        ranges: Array<{ start: string; end: string }>;
-      }>;
-      holidays: Array<{ date: string; name: string }>;
-      timezone: string;
+    // Parse and transform availability rules
+    const parsedAvailabilityRules = {
+      ...eventType.availability_rules,
+      weekly: eventType.availability_rules.weekly.map(day => {
+        const ranges = typeof day.ranges === 'string' ? JSON.parse(day.ranges || '[]') : day.ranges;
+        return {
+          ...day,
+          ranges,
+          day: typeof day.day === 'string' ? parseInt(day.day) : day.day,
+          available: typeof day.available === 'string' ? day.available === 'true' : day.available
+        };
+      })
     };
 
-    // Get event type timezone or use local timezone as fallback
-    const eventTimezone = availabilityRules.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const timeToMinutes = (timeString: string) => {
+      const [hours, minutes] = timeString.split(':').map(Number);
+      return hours * 60 + minutes;
+    };
 
-    // Create a formatter for YYYY-MM-DD in the target timezone
-    const formatter = new Intl.DateTimeFormat('en-CA', { 
-      year: 'numeric', 
-      month: '2-digit', 
+    const minutesToTime = (totalMinutes: number) => {
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+    };
+
+    const eventTimezone = parsedAvailabilityRules.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      year: 'numeric',
+      month: '2-digit',
       day: '2-digit',
-      timeZone: eventTimezone 
+      timeZone: eventTimezone
     });
 
-    // Format the selected date to YYYY-MM-DD in the event type's timezone for consistency
     const selectedDateString = formatter.format(selectedDate);
-    const dayOfWeek = selectedDate.getDay(); // Keep local day of week for weekly rules
+    const dayOfWeek = selectedDate.getDay();
 
-    // Convert booked times to HH:mm format for comparison (assuming booked times are stored in a consistent format)
     const bookedTimes = new Set(
       existingBookings.map(booking => 
-        booking.selected_time.substring(0, 5) // Convert "10:00:00" to "10:00"
+        booking.selected_time.substring(0, 5)
       )
     );
 
     let timeRanges: Array<{ start: string; end: string }> = [];
 
-    // Check if it's a holiday
-    if (availabilityRules.holidays.some(holiday => holiday.date === selectedDateString)) {
-      // For holidays, use the full day range
+    if (parsedAvailabilityRules.holidays && parsedAvailabilityRules.holidays.some(holiday => holiday.date === selectedDateString)) {
       timeRanges = [{ start: '00:00', end: '23:59' }];
     } else {
-      // Check if there's a date-specific override
-      const dateSpecific = availabilityRules.date_specific.find(d => d.date === selectedDateString);
+      const dateSpecific = parsedAvailabilityRules.date_specific?.find(d => d.date === selectedDateString);
       if (dateSpecific) {
         timeRanges = dateSpecific.ranges;
       } else {
-        // Use weekly availability
-        const weeklyDay = availabilityRules.weekly.find(w => w.day === dayOfWeek);
+        const weeklyDay = parsedAvailabilityRules.weekly.find(w => w.day === dayOfWeek);
         if (weeklyDay?.available) {
           timeRanges = weeklyDay.ranges;
         }
@@ -229,49 +233,44 @@ export default function OneToOneBookingPage() {
     const slots: TimeSlot[] = [];
 
     timeRanges.forEach(range => {
-      const [startHour, startMinute] = range.start.split(':').map(Number);
-      const [endHour, endMinute] = range.end.split(':').map(Number);
-      
-      const rangeStartTime = new Date(`2000-01-01T${range.start}:00`);
-      const rangeEndTime = new Date(`2000-01-01T${range.end}:00`);
-      let slotStartTime = new Date(`2000-01-01T${range.start}:00`);
+      let rangeStartMinutes = timeToMinutes(range.start);
+      const rangeEndMinutes = timeToMinutes(range.end);
 
-      // Adjust start time to be at least 15 minutes from now if selecting today
       const now = new Date();
-      const nowInEventTimezone = new Date(now.toLocaleString('en-CA', { timeZone: eventTimezone }));
-      const gracePeriodInEventTimezone = new Date(nowInEventTimezone.getTime() + 15 * 60000);
+      const nowInEventTimezoneFormatted = new Intl.DateTimeFormat('en-CA', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit',
+        hourCycle: 'h23', // Use 24-hour format for easier parsing
+        timeZone: eventTimezone
+      }).format(now);
 
-      // Only apply grace period if the selected date is today in the event timezone
-      const todayInEventTimezoneString = formatter.format(now);
+      const [currentDateString, currentTimeString] = nowInEventTimezoneFormatted.split(', ');
+      const nowInEventTimezoneMinutes = timeToMinutes(currentTimeString.substring(0, 5));
 
-      if (selectedDateString === todayInEventTimezoneString) {
-        const slotStartTimeToday = new Date(`2000-01-01T${slotStartTime.toTimeString().slice(0, 8)}`);
-        const gracePeriodTimeToday = new Date(`2000-01-01T${gracePeriodInEventTimezone.toTimeString().slice(0, 8)}`);
+      const gracePeriodMinutes = nowInEventTimezoneMinutes + 15;
 
-        if (slotStartTimeToday < gracePeriodTimeToday) {
-          const nextSlotTimeToday = new Date(gracePeriodTimeToday);
-          const minutes = nextSlotTimeToday.getMinutes();
-          const remainder = minutes % 15;
+      if (selectedDateString === currentDateString) {
+        if (rangeStartMinutes < gracePeriodMinutes) {
+          let nextSlotMinutes = gracePeriodMinutes;
+          const remainder = nextSlotMinutes % 15;
           if (remainder > 0) {
-            nextSlotTimeToday.setMinutes(minutes + (15 - remainder));
+            nextSlotMinutes += (15 - remainder);
           }
-          nextSlotTimeToday.setSeconds(0, 0);
-
-          if (nextSlotTimeToday > slotStartTimeToday) {
-            slotStartTime = new Date(`2000-01-01T${nextSlotTimeToday.toTimeString().slice(0, 5)}:00`);
-          }
+          rangeStartMinutes = Math.max(rangeStartMinutes, nextSlotMinutes);
         }
       }
 
-      while (slotStartTime < rangeEndTime) {
-        const slotEndTime = new Date(slotStartTime.getTime() + eventType.duration * 60000);
+      let slotStartMinutes = rangeStartMinutes;
 
-        if (slotEndTime > rangeEndTime) {
+      while (slotStartMinutes < rangeEndMinutes) {
+        const slotEndMinutes = slotStartMinutes + eventType.duration;
+
+        if (slotEndMinutes > rangeEndMinutes) {
           break;
         }
 
-        const slotStartString = slotStartTime.toTimeString().slice(0, 5);
-        const slotEndString = slotEndTime.toTimeString().slice(0, 5);
+        const slotStartString = minutesToTime(slotStartMinutes);
+        const slotEndString = minutesToTime(slotEndMinutes);
 
         const isAvailable = !bookedTimes.has(slotStartString);
 
@@ -281,7 +280,7 @@ export default function OneToOneBookingPage() {
           isAvailable,
         });
 
-        slotStartTime.setMinutes(slotStartTime.getMinutes() + 15);
+        slotStartMinutes += 15;
       }
     });
 
@@ -316,21 +315,21 @@ export default function OneToOneBookingPage() {
   const isDayAvailable = (day: number, dayOfWeek: number, date: Date) => {
     if (!eventType?.availability_rules) return false;
 
-    const availabilityRules = eventType.availability_rules as {
-      weekly: Array<{
-        day: number;
-        available: boolean;
-        ranges: Array<{ start: string; end: string }>;
-      }>;
-      date_specific: Array<{
-        date: string;
-        ranges: Array<{ start: string; end: string }>;
-      }>;
-      holidays: Array<{ date: string; name: string }>;
-      timezone: string;
+    // Parse and transform availability rules
+    const parsedAvailabilityRules = {
+      ...eventType.availability_rules,
+      weekly: eventType.availability_rules.weekly.map(day => {
+        const ranges = typeof day.ranges === 'string' ? JSON.parse(day.ranges || '[]') : day.ranges;
+        return {
+          ...day,
+          ranges,
+          day: typeof day.day === 'string' ? parseInt(day.day) : day.day,
+          available: typeof day.available === 'string' ? day.available === 'true' : day.available
+        };
+      })
     };
 
-    const eventTimezone = availabilityRules.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const eventTimezone = parsedAvailabilityRules.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
     const formatter = new Intl.DateTimeFormat('en-CA', { 
       year: 'numeric', 
       month: '2-digit', 
@@ -346,16 +345,16 @@ export default function OneToOneBookingPage() {
     }
 
     // Check if it's a holiday - return false if it is
-    if (availabilityRules.holidays.some(holiday => holiday.date === checkDateString)) {
+    if (parsedAvailabilityRules.holidays && parsedAvailabilityRules.holidays.some(holiday => holiday.date === checkDateString)) {
       return false;
     }
 
-    const dateSpecific = availabilityRules.date_specific.find(d => d.date === checkDateString);
+    const dateSpecific = parsedAvailabilityRules.date_specific?.find(d => d.date === checkDateString);
     if (dateSpecific) {
       return dateSpecific.ranges.length > 0;
     }
 
-    const weeklyDay = availabilityRules.weekly.find(w => w.day === dayOfWeek);
+    const weeklyDay = parsedAvailabilityRules.weekly.find(w => w.day === dayOfWeek);
     return weeklyDay?.available || false;
   };
 
@@ -529,6 +528,22 @@ export default function OneToOneBookingPage() {
               {/* Event Info */}
               <div className="flex-1 p-6 border-r border-gray-100">
                 <div className="mb-4">
+                  <div className="flex items-center gap-3 mb-4">
+                    {eventType.creator?.avatar ? (
+                      <img
+                        src={`${apiUrl}/assets/uploads/users/avatars/${eventType.creator.avatar}`}
+                        alt={eventType.creator.name}
+                        className="w-12 h-12 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-medium">
+                        {eventType.creator?.name?.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <div>
+                      <div className="font-medium">{eventType.creator?.name}</div>
+                    </div>
+                  </div>
                   <div className="text-2xl font-bold mt-1">{eventType.name}</div>
                   <div className="flex items-center gap-2 text-gray-500 mt-2">
                     <span>🕒 {eventType.duration} min</span>
@@ -543,6 +558,16 @@ export default function OneToOneBookingPage() {
                       {eventType.description}
                     </div>
                   )}
+
+                  {eventType.banner && (
+                  <div className="mb-4">
+                    <img 
+                      src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
+                      alt="Event banner"
+                      className="w-full h-48 object-cover rounded-lg"
+                    />
+                  </div>
+                )}
                 </div>
               </div>
               {/* Calendar */}

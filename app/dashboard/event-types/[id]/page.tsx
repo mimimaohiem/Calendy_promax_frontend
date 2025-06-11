@@ -13,18 +13,19 @@ import { Select } from '@/components/common';
 import { DateTimePicker } from '@/components/common';
 import GoogleLinkPopup from '@/components/dashboard/GoogleLinkPopup';
 
-interface EventTypeFormData {
+interface FormData {
   name: string;
-  duration: string;
-  location: 'google_meet' | 'offline';
+  duration: number;
+  location: string;
   location_details: string;
   description: string;
-  days: number[];
-  startTime: string;
-  endTime: string;
   type: 'one_on_one' | 'group';
   max_participants: number;
   scheduled_time: string | null;
+  days: number[];
+  startTime: string;
+  endTime: string;
+  banner: File | null;
 }
 
 const daysOfWeek = [
@@ -44,6 +45,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [showGooglePopup, setShowGooglePopup] = useState(false);
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
   const [availability, setAvailability] = useState<{
     weekly: Array<{
       day: number;
@@ -62,22 +64,25 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     timezone: string;
   } | null>(null);
   const [eventType, setEventType] = useState<EventType | null>(null);
-  const [formData, setFormData] = useState<EventTypeFormData>({
+  const [formData, setFormData] = useState<FormData>({
     name: '',
-    duration: '30',
+    duration: 30,
     location: 'google_meet',
     location_details: '',
     description: '',
-    days: [],
-    startTime: '',
-    endTime: '',
     type: 'one_on_one',
     max_participants: 2,
     scheduled_time: null,
+    days: [],
+    startTime: '',
+    endTime: '',
+    banner: null,
   });
   const isFirstRender = useRef(true);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [currentBannerUrl, setCurrentBannerUrl] = useState<string | null>(null);
 
   const isNew = params.id === 'new';
 
@@ -154,19 +159,57 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
       if (eventTypeRes.status === 'success' && eventTypeRes.data) {
         const eventType = eventTypeRes.data;
         setEventType(eventType);
+
+        // Parse and transform availability rules
+        const parsedAvailabilityRules = {
+          ...eventType.availability_rules,
+          weekly: eventType.availability_rules.weekly.map(day => {
+            const ranges = typeof day.ranges === 'string' ? JSON.parse(day.ranges || '[]') : day.ranges;
+            return {
+              ...day,
+              ranges,
+              day: typeof day.day === 'string' ? parseInt(day.day) : day.day,
+              available: typeof day.available === 'string' ? day.available === 'true' : day.available
+            };
+          })
+        };
+
+        // Get available days and time ranges from existing availability rules
+        const availableDays = parsedAvailabilityRules.weekly
+          .filter(day => day.available)
+          .map(day => day.day);
+
+        let startTime = '';
+        let endTime = '';
+
+        // Get time range from first available day
+        if (availableDays.length > 0) {
+          const firstAvailableDay = parsedAvailabilityRules.weekly.find(day => day.available);
+          if (firstAvailableDay && firstAvailableDay.ranges.length > 0) {
+            startTime = firstAvailableDay.ranges[0].start;
+            endTime = firstAvailableDay.ranges[0].end;
+          }
+        }
+
         setFormData({
           name: eventType.name,
-          duration: eventType.duration.toString(),
+          duration: eventType.duration,
           location: eventType.location,
           location_details: eventType.location_details || '',
           description: eventType.description || '',
           type: eventType.type,
           max_participants: eventType.max_participants || 2,
           scheduled_time: eventType.scheduled_time || null,
-          days: [],
-          startTime: '',
-          endTime: '',
+          days: availableDays,
+          startTime: startTime,
+          endTime: endTime,
+          banner: null,
         });
+
+        // Set current banner URL if exists
+        if (eventType.banner) {
+          setCurrentBannerUrl(`${apiUrl}/assets/uploads/event-types/${eventType.banner}`);
+        }
       } else {
         console.error('Failed to fetch event type:', eventTypeRes.message);
         setError('Failed to load event type');
@@ -190,60 +233,87 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
     setIsSaving(true);
-
-    // Check Google link requirement for Google Meet
-    if (formData.location === 'google_meet' && !user?.auth_providers?.some(provider => provider.provider === 'google')) {
-      setError('You must link your Google account to use Google Meet location');
-      setIsSaving(false);
-      setShowGooglePopup(true);
-      return;
-    }
-
-    // Validate scheduled time for group meetings
-    if (formData.type === 'group' && formData.scheduled_time) {
-      const scheduledDate = new Date(formData.scheduled_time);
-      const now = new Date();
-      
-      // Add 15 minutes grace period
-      const gracePeriod = new Date(now.getTime() + 15 * 60000);
-      
-      if (scheduledDate < gracePeriod) {
-        setError('Meeting time must be at least 15 minutes in the future');
-        setIsSaving(false);
-        return;
-      }
-    }
+    setError('');
 
     try {
-      const eventTypeData = {
-        name: formData.name,
-        duration: parseInt(formData.duration),
-        location: formData.location,
-        location_details: formData.location_details,
-        description: formData.description,
-        slug: formData.name.toLowerCase().replace(/\s+/g, '-'),
-        type: formData.type,
-        max_participants: formData.type === 'group' ? formData.max_participants : undefined,
-        scheduled_time: formData.type === 'group' ? formData.scheduled_time : null,
-        availability_rules: {
-          weekly: daysOfWeek.map(day => ({
-            day: day.value,
-            available: formData.days.includes(day.value),
-            ranges: formData.days.includes(day.value) ? [{ start: formData.startTime, end: formData.endTime }] : []
-          })),
-          date_specific: (availability?.date_specific || []).map(ds => ({
-            ...ds,
-            available: ds.ranges.length > 0
-          })),
-          holidays: availability?.holidays || [],
-          timezone: availability?.timezone || 'Asia/Bangkok'
+      const formDataToSend = new FormData();
+      
+      // Add required fields
+      formDataToSend.append('name', formData.name);
+      formDataToSend.append('duration', formData.duration.toString());
+      formDataToSend.append('location', formData.location);
+      formDataToSend.append('type', formData.type);
+
+      // Add optional fields
+      if (formData.location_details) {
+        formDataToSend.append('location_details', formData.location_details);
+      }
+      if (formData.description) {
+        formDataToSend.append('description', formData.description);
+      }
+      
+      if (formData.type === 'group') {
+        formDataToSend.append('max_participants', formData.max_participants.toString());
+        if (formData.scheduled_time) {
+          formDataToSend.append('scheduled_time', formData.scheduled_time);
         }
+      }
+
+      // Add banner if selected
+      if (formData.banner) {
+        formDataToSend.append('banner', formData.banner);
+      }
+
+      // Add availability rules
+      const availabilityRules = {
+        weekly: daysOfWeek.map(day => ({
+          day: day.value,
+          available: formData.days.includes(day.value),
+          ranges: formData.days.includes(day.value) ? [{ start: formData.startTime, end: formData.endTime }] : []
+        })),
+        date_specific: (availability?.date_specific || []).map(ds => ({
+          ...ds,
+          available: ds.ranges.length > 0
+        })),
+        holidays: availability?.holidays || [],
+        timezone: availability?.timezone || 'Asia/Bangkok'
       };
 
+      // Append availability_rules as a nested array
+      Object.entries(availabilityRules).forEach(([key, value]) => {
+        if (Array.isArray(value)) {
+          value.forEach((item, index) => {
+            if (typeof item === 'object') {
+              Object.entries(item).forEach(([itemKey, itemValue]) => {
+                formDataToSend.append(`availability_rules[${key}][${index}][${itemKey}]`, 
+                  typeof itemValue === 'object' ? JSON.stringify(itemValue) : String(itemValue)
+                );
+              });
+            } else {
+              formDataToSend.append(`availability_rules[${key}][${index}]`, String(item));
+            }
+          });
+        } else {
+          formDataToSend.append(`availability_rules[${key}]`, String(value));
+        }
+      });
+
+      // Log the FormData contents for debugging
+      console.log('FormData contents:');
+      console.log('name:', formDataToSend.get('name'));
+      console.log('duration:', formDataToSend.get('duration'));
+      console.log('location:', formDataToSend.get('location'));
+      console.log('type:', formDataToSend.get('type'));
+      console.log('location_details:', formDataToSend.get('location_details'));
+      console.log('description:', formDataToSend.get('description'));
+      console.log('availability_rules:', formDataToSend.get('availability_rules'));
+      if (formData.banner) {
+        console.log('banner:', formData.banner.name);
+      }
+
       if (isNew) {
-        const created = await eventTypeApi.create(eventTypeData);
+        const created = await eventTypeApi.create(formDataToSend);
         if (created.status === 'success') {
           router.push('/dashboard/event-types');
         } else {
@@ -254,7 +324,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
           }
         }
       } else {
-        const updated = await eventTypeApi.update(Number(params.id), eventTypeData);
+        const updated = await eventTypeApi.update(Number(params.id), formDataToSend);
         if (updated.status === 'success') {
           router.push('/dashboard/event-types');
         } else {
@@ -284,10 +354,15 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     if (name === 'name' && value.length > 100) return;
     if (name === 'description' && value.length > 255) return;
     
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData(prev => {
+      const newData = { ...prev };
+      if (name === 'duration') {
+        newData.duration = parseInt(value) || 30;
+      } else {
+        (newData as any)[name] = value;
+      }
+      return newData;
+    });
   };
 
   const handleLocationChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -301,6 +376,38 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
       location: value
     }));
   };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Check file type
+      const validTypes = ['image/png', 'image/jpeg', 'image/jpg'];
+      if (!validTypes.includes(file.type)) {
+        setError('Please select a valid image file (PNG, JPG, or JPEG)');
+        return;
+      }
+
+      setFormData(prev => ({
+        ...prev,
+        banner: file
+      }));
+
+      // Create preview URL for new image
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
+      // Clear current banner URL since we're uploading a new one
+      setCurrentBannerUrl(null);
+    }
+  };
+
+  // Cleanup preview URL when component unmounts
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   const isDayAvailable = (day: number, dayOfWeek: number, date: Date) => {
     if (!availability) return false;
@@ -609,6 +716,41 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                     rows={3}
                     className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
                   />
+                </div>
+
+                <div>
+                  <label htmlFor="banner" className="block text-sm font-medium text-gray-700">
+                    Banner Image
+                  </label>
+                  <input
+                    type="file"
+                    name="banner"
+                    id="banner"
+                    accept=".png,.jpg,.jpeg"
+                    onChange={handleFileChange}
+                    className="mt-1 block w-full text-sm text-gray-500
+                      file:mr-4 file:py-2 file:px-4
+                      file:rounded-md file:border-0
+                      file:text-sm file:font-semibold
+                      file:bg-indigo-50 file:text-indigo-700
+                      hover:file:bg-indigo-100"
+                  />
+                  {(formData.banner || currentBannerUrl) && (
+                    <div className="mt-2">
+                      {formData.banner && (
+                        <p className="text-sm text-gray-500">Selected file: {formData.banner.name}</p>
+                      )}
+                      {(previewUrl || currentBannerUrl) && (
+                        <div className="mt-2">
+                          <img 
+                            src={previewUrl || currentBannerUrl || ''} 
+                            alt="Banner preview" 
+                            className="max-w-xs rounded-lg shadow-sm"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>

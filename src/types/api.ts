@@ -12,6 +12,8 @@ export interface User {
   name: string;
   email: string;
   avatar?: string;
+  jobs?: string;
+  profile_completed?: boolean;
   google_id?: string;
   auth_providers?: AuthProvider[];
   created_at: string;
@@ -55,6 +57,8 @@ export interface EventType {
   scheduled_time?: string | null;
   created_at: string;
   updated_at: string;
+  banner?: string;
+  creator?: User;
 }
 
 export interface Booking {
@@ -88,6 +92,7 @@ export interface CreateEventTypeRequest {
   location: string;
   description?: string;
   type: 'one_on_one' | 'group';
+  banner?: File;
   availability_rules?: {
     weekly: Array<{
       day: number;
