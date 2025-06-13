@@ -26,6 +26,8 @@ interface FormData {
   startTime: string;
   endTime: string;
   banner: File | null;
+  recurring_type: 'none' | 'weekly' | 'monthly';
+  recurring_end_date: string | null;
 }
 
 const daysOfWeek = [
@@ -45,6 +47,15 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [showGooglePopup, setShowGooglePopup] = useState(false);
+  const [notification, setNotification] = useState<{
+    show: boolean;
+    message: string;
+    type: 'success' | 'error';
+  }>({
+    show: false,
+    message: '',
+    type: 'success'
+  });
   const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
   const [availability, setAvailability] = useState<{
     weekly: Array<{
@@ -77,6 +88,8 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     startTime: '',
     endTime: '',
     banner: null,
+    recurring_type: 'none',
+    recurring_end_date: null,
   });
   const isFirstRender = useRef(true);
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -118,9 +131,9 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
             ...ds,
             available: ds.ranges.length > 0
           })),
-          holidays: response.data.holidays.map((date: string) => ({
-            date,
-            name: 'Holiday'
+          holidays: response.data.holidays.map((holiday: { date: string; name: string }) => ({
+            date: holiday.date,
+            name: holiday.name || 'Holiday'
           }))
         };
         setAvailability(transformedData);
@@ -204,6 +217,8 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
           startTime: startTime,
           endTime: endTime,
           banner: null,
+          recurring_type: eventType.recurrence_type || 'none',
+          recurring_end_date: eventType.recurrence_end_date || null,
         });
 
         // Set current banner URL if exists
@@ -235,6 +250,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     e.preventDefault();
     setIsSaving(true);
     setError('');
+    setNotification({ show: false, message: '', type: 'success' });
 
     try {
       const formDataToSend = new FormData();
@@ -257,6 +273,10 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
         formDataToSend.append('max_participants', formData.max_participants.toString());
         if (formData.scheduled_time) {
           formDataToSend.append('scheduled_time', formData.scheduled_time);
+        }
+        formDataToSend.append('recurrence_type', formData.recurring_type);
+        if (formData.recurring_type !== 'none' && formData.recurring_end_date) {
+          formDataToSend.append('recurring_end_date', formData.recurring_end_date);
         }
       }
 
@@ -299,37 +319,42 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
         }
       });
 
-      // Log the FormData contents for debugging
-      console.log('FormData contents:');
-      console.log('name:', formDataToSend.get('name'));
-      console.log('duration:', formDataToSend.get('duration'));
-      console.log('location:', formDataToSend.get('location'));
-      console.log('type:', formDataToSend.get('type'));
-      console.log('location_details:', formDataToSend.get('location_details'));
-      console.log('description:', formDataToSend.get('description'));
-      console.log('availability_rules:', formDataToSend.get('availability_rules'));
-      if (formData.banner) {
-        console.log('banner:', formData.banner.name);
-      }
-
       if (isNew) {
         const created = await eventTypeApi.create(formDataToSend);
         if (created.status === 'success') {
+          setNotification({
+            show: true,
+            message: 'Event type created successfully',
+            type: 'success'
+          });
           router.push('/dashboard/event-types');
         } else {
           console.error('Failed to create event type:', created.message);
-          setError(created.message || 'Failed to create event type');
+          setNotification({
+            show: true,
+            message: created.message || 'Failed to create event type',
+            type: 'error'
+          });
           if (created.message?.includes('Google account')) {
             setShowGooglePopup(true);
           }
         }
       } else {
-        const updated = await eventTypeApi.update(Number(params.id), formDataToSend);
+        const updated = await eventTypeApi.update(Number(params.id), formDataToSend as any);
         if (updated.status === 'success') {
+          setNotification({
+            show: true,
+            message: 'Event type updated successfully',
+            type: 'success'
+          });
           router.push('/dashboard/event-types');
         } else {
           console.error('Failed to update event type:', updated.message);
-          setError(updated.message || 'Failed to update event type');
+          setNotification({
+            show: true,
+            message: updated.message || 'Failed to update event type',
+            type: 'error'
+          });
           if (updated.message?.includes('Google account')) {
             setShowGooglePopup(true);
           }
@@ -338,7 +363,11 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     } catch (error: any) {
       console.error('Failed to save event type:', error);
       const errorMessage = error.response?.data?.message || error.message || 'Failed to save event type';
-      setError(errorMessage);
+      setNotification({
+        show: true,
+        message: errorMessage,
+        type: 'error'
+      });
       if (errorMessage.includes('Google account')) {
         setShowGooglePopup(true);
       }
@@ -526,6 +555,15 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
         </div>
       </div>
 
+      {/* Notification */}
+      {notification.show && (
+        <div className={`fixed top-4 right-4 p-4 rounded-md shadow-md ${
+          notification.type === 'success' ? 'bg-green-500' : 'bg-red-500'
+        } text-white z-50`}>
+          {notification.message}
+        </div>
+      )}
+
       {/* Main content: two columns */}
       <div className="flex-1 flex flex-col md:flex-row gap-8 px-8 py-8 max-w-7xl mx-auto w-full">
         {/* Left: Preview */}
@@ -663,7 +701,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                               <span className="font-medium">Current scheduled time:</span>{' '}
                               {(() => {
                                 const [date, time] = formData.scheduled_time.split('T');
-                                const [year, month, day] = date.split('-'); // Tách YYYY, MM, DD
+                                const [year, month, day] = date.split('-');
                                 const formattedDate = `${month}/${day}/${year}`;
                                 const [hours, minutes] = time.split(':');
                                 const hour = parseInt(hours);
@@ -674,6 +712,42 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                             </p>
                           </div>
                         )}
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Recurring Event
+                        </label>
+                        <div className="space-y-2">
+                          <Select
+                            name="recurrence_type"
+                            value={formData.recurring_type}
+                            onChange={(e) => setFormData(prev => ({ ...prev, recurrence_type: e.target.value as 'none' | 'weekly' | 'monthly' }))}
+                            className="mt-1"
+                          >
+                            <option value="none">No Recurrence</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                          </Select>
+                          {formData.recurring_type !== 'none' && (
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 mb-1">
+                                End Date
+                              </label>
+                              <Input
+                                type="date"
+                                name="recurring_end_date"
+                                value={formData.recurring_end_date || ''}
+                                onChange={(e) => setFormData(prev => ({ ...prev, recurring_end_date: e.target.value }))}
+                                min={formData.scheduled_time?.split('T')[0]}
+                                required
+                                className="mt-1"
+                              />
+                              <p className="mt-1 text-sm text-gray-500">
+                                Select when this recurring event should end
+                              </p>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   )}

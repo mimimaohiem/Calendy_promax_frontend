@@ -191,7 +191,7 @@ export default function ProfileCompletionModal({ isOpen, onClose }: ProfileCompl
                             )}
                         </div>
 
-                        <div>
+                        {/* <div>
                             <label className="block text-sm font-medium text-gray-700">
                                 Profile Picture
                             </label>
@@ -224,7 +224,7 @@ export default function ProfileCompletionModal({ isOpen, onClose }: ProfileCompl
                             <p className="mt-1 text-xs text-gray-500">
                                 Accepted formats: PNG, JPG, JPEG (max 2MB)
                             </p>
-                        </div>
+                        </div> */}
 
                         {error && (
                             <div className="text-red-500 text-sm">{error}</div>

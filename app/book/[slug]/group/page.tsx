@@ -181,7 +181,7 @@ export default function GroupBookingPage() {
       loadingRef.current = true;
       setIsLoadingTimes(true);
       
-      // For group Libink, use the date directly from formData to avoid timezone issues
+      // For group Liblink, use the date directly from formData to avoid timezone issues
       const formattedDate = eventType.type === 'group' && formData.selected_date 
         ? formData.selected_date 
         : selectedDate.toLocaleDateString('en-CA');

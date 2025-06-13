@@ -255,7 +255,7 @@ export const eventTypeApi = {
     return response.data;
   },
 
-  update: async (id: number, data: FormData): Promise<ApiResponse<EventType>> => {
+  update: async (id: number, data: Partial<EventType>): Promise<ApiResponse<EventType>> => {
     console.log('API Request:', { url: `/event-types/${id}`, method: 'PUT', data });
     const response = await api.post(`/event-types/${id}?_method=PUT`, data, {
       headers: {
@@ -268,6 +268,12 @@ export const eventTypeApi = {
   delete: async (id: number): Promise<void> => {
     console.log('API Request:', { url: `/event-types/${id}`, method: 'DELETE' });
     await api.delete(`/event-types/${id}`);
+  },
+
+  updateAvailabilityRules: async (id: number, availabilityRules: EventType['availability_rules']): Promise<ApiResponse<EventType>> => {
+    console.log('API Request:', { url: `/event-types/${id}/availability-rules`, method: 'POST', data: { availability_rules: availabilityRules } });
+    const response = await api.post(`/event-types/${id}/availability-rules`, { availability_rules: availabilityRules });
+    return response.data;
   },
 };
 
@@ -320,9 +326,13 @@ export const availabilityApi = {
     }>;
     date_specific: Array<{
       date: string;
+      available: boolean;
       ranges: Array<{ start: string; end: string }>;
     }>;
-    holidays: string[];
+    holidays: Array<{
+      date: string;
+      name: string;
+    }>;
     timezone: string;
     created_at: string;
     updated_at: string;
@@ -340,9 +350,13 @@ export const availabilityApi = {
     }>;
     date_specific: Array<{
       date: string;
+      available: boolean;
       ranges: Array<{ start: string; end: string }>;
     }>;
-    holidays: string[];
+    holidays: Array<{
+      date: string;
+      name: string;
+    }>;
     timezone: string;
   }): Promise<ApiResponse<void>> => {
     const response = await api.post('/availabilities', data);

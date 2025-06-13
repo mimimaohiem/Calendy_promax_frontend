@@ -58,7 +58,11 @@ export interface EventType {
   created_at: string;
   updated_at: string;
   banner?: string;
+  recurrence_type: 'weekly' | 'monthly' | null;
+  recurrence_interval: number | null;
+  recurrence_end_date: string | null;
   creator?: User;
+  status: boolean;
 }
 
 export interface Booking {
