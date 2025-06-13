@@ -91,7 +91,7 @@ export default function OneToOneBookingPage() {
   const [availableTimeSlots, setAvailableTimeSlots] = useState<TimeSlot[]>([]);
   const loadingRef = useRef(false);
   const isFirstRender = useRef(true);
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
   const [formData, setFormData] = useState<BookingFormData>({
     booker_name: '',
     booker_email: '',
@@ -675,7 +675,7 @@ export default function OneToOneBookingPage() {
                         ))}
                       </div>
                     )}
-                    <div className="mt-4">
+                    {/* <div className="mt-4">
                       <Button
                         variant={isCustomTime ? 'primary' : 'secondary'}
                         className="w-full"
@@ -691,7 +691,7 @@ export default function OneToOneBookingPage() {
                       >
                         Suggest Custom Time
                       </Button>
-                    </div>
+                    </div> */}
                     {isCustomTime && selectedDate && (
                       <div className="space-y-2 mt-4">
                         <Input

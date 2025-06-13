@@ -1,10 +1,11 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
-import { availabilityApi } from '@/lib/api';
+import { availabilityApi, eventTypeApi } from '@/lib/api';
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/common';
 import { Loading } from '@/components/common';
 import { cn } from '@/utils/cn';
 import toast from 'react-hot-toast';
+import EventActivationPopup from '@/components/dashboard/EventActivationPopup';
 
 const daysOfWeek = [
   { label: 'Sun', name: 'Sunday', value: 0 },
@@ -61,9 +62,13 @@ interface Availability {
   }>;
   date_specific: Array<{
     date: string;
+    available: boolean;
     ranges: Array<{ start: string; end: string }>;
   }>;
-  holidays: string[];
+  holidays: Array<{
+    date: string;
+    name: string;
+  }>;
   timezone: string;
 }
 
@@ -102,6 +107,8 @@ export default function AvailabilityPage() {
     message: '',
     type: 'success'
   });
+  const [showEventPopup, setShowEventPopup] = useState(false);
+  const [events, setEvents] = useState<Array<{ id: number; name: string; isActive: boolean }>>([]);
 
   // Add useEffect to handle notification timeout
   useEffect(() => {
@@ -121,39 +128,54 @@ export default function AvailabilityPage() {
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
-      loadAvailability();
+      loadEvents();
     }
   }, []);
 
-  const loadAvailability = async () => {
+  const loadEvents = async () => {
     try {
-      const response = await availabilityApi.get();
+      const response = await eventTypeApi.getAll();
       if (response.status === 'success' && response.data) {
-        // Merge API data with default weekly structure
-        const apiData = response.data;
-        const mergedWeekly = daysOfWeek.map(day => {
-          const existingDay = apiData.weekly.find(d => d.day === day.value);
-          return existingDay || {
-            day: day.value,
-            available: false,
-            ranges: []
-          };
-        });
+        // Set events for popup
+        setEvents(response.data.map(event => ({
+          id: event.id,
+          name: event.name,
+          isActive: event.status
+        })));
 
-        setAvailability({
-          ...apiData,
-          weekly: mergedWeekly
-        });
-      } else {
-        console.error('Failed to load availability:', response.message);
-        setNotification({
-          show: true,
-          message: response.message || 'Failed to load availability',
-          type: 'error'
-        });
+        // Use the first event's availability rules as the default
+        if (response.data.length > 0) {
+          const firstEvent = response.data[0];
+          const transformedData: Availability = {
+            weekly: daysOfWeek.map(day => {
+              const existingDay = firstEvent.availability_rules.weekly.find(d => d.day === day.value);
+              return existingDay || {
+                day: day.value,
+                available: false,
+                ranges: []
+              };
+            }),
+            date_specific: firstEvent.availability_rules.date_specific.map(ds => ({
+              date: ds.date,
+              available: ds.available,
+              ranges: ds.ranges || []
+            })),
+            holidays: firstEvent.availability_rules.holidays.map(h => ({
+              date: h.date,
+              name: h.name || 'Holiday'
+            })),
+            timezone: firstEvent.availability_rules.timezone
+          };
+          setAvailability(transformedData);
+        }
       }
     } catch (error) {
-      console.error('Failed to load availability:', error);
+      console.error('Failed to load events:', error);
+      setNotification({
+        show: true,
+        message: 'Failed to load events',
+        type: 'error'
+      });
     } finally {
       setLoading(false);
     }
@@ -232,13 +254,30 @@ export default function AvailabilityPage() {
       }
 
       setLoading(true);
+      
+      // First, save the availability
       const response = await availabilityApi.update(availability);
       if (response.status === 'success') {
+        // Get the latest availability data from API
+        const latestAvailabilityResponse = await availabilityApi.get();
+        if (latestAvailabilityResponse.status === 'success' && latestAvailabilityResponse.data) {
+          const latestData = latestAvailabilityResponse.data;
+          setAvailability({
+            weekly: latestData.weekly,
+            date_specific: latestData.date_specific,
+            holidays: latestData.holidays,
+            timezone: latestData.timezone
+          });
+        }
+
         setNotification({
           show: true,
           message: 'Availability updated successfully',
           type: 'success'
         });
+
+        // Then show popup to select which events to update
+        setShowEventPopup(true);
       } else {
         setNotification({
           show: true,
@@ -250,7 +289,7 @@ export default function AvailabilityPage() {
       console.error('Failed to update availability:', error);
       setNotification({
         show: true,
-        message: 'An error occurred while updating availability',
+        message: error instanceof Error ? error.message : 'Failed to update availability',
         type: 'error'
       });
     } finally {
@@ -259,59 +298,26 @@ export default function AvailabilityPage() {
   };
 
   const handleAddDate = () => {
-    // Get today's date in local timezone
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    const todayString = `${year}-${month}-${day}`;
+    if (!newDate) return;
 
-    if (!newDate) {
-      setNotification({
-        show: true,
-        message: 'Please select a date',
-        type: 'error'
-      });
-      return;
-    }
-
-    // Compare dates in YYYY-MM-DD format
-    if (newDate < todayString) {
-      setNotification({
-        show: true,
-        message: 'Cannot select a date in the past',
-        type: 'error'
-      });
-      return;
-    }
-
+    // Check if date already exists
     if (availability.date_specific.some(d => d.date === newDate)) {
       setNotification({
         show: true,
-        message: 'This date has already been added',
+        message: 'This date already exists',
         type: 'error'
       });
       return;
     }
 
-    setAvailability(prev => {
-      const newAvailability = {
-        ...prev,
-        date_specific: [...prev.date_specific, { date: newDate, ranges: [{ start: '09:00', end: '17:00' }] }]
-      };
-
-      // Check for overlapping ranges in the new date
-      const dateData = newAvailability.date_specific[newAvailability.date_specific.length - 1];
-      if (hasOverlap(dateData.ranges)) {
-        setNotification({
-          show: true,
-          message: `Warning: Overlapping time ranges detected for ${dateData.date}. Changes will not be saved.`,
-          type: 'error'
-        });
-      }
-
-      return newAvailability;
-    });
+    setAvailability(prev => ({
+      ...prev,
+      date_specific: [...prev.date_specific, {
+        date: newDate,
+        available: true,
+        ranges: [{ start: '09:00', end: '17:00' }]
+      }]
+    }));
     setNewDate('');
   };
 
@@ -351,7 +357,7 @@ export default function AvailabilityPage() {
         ...prev,
         date_specific: prev.date_specific.map((d, i) =>
           i === dateIdx
-            ? { ...d, ranges: [...d.ranges, { start: '09:00', end: '17:00' }] }
+            ? { ...d, ranges: [...d.ranges, { start: '09:00', end: '17:00' }], available: true }
             : d
         )
       };
@@ -415,6 +421,61 @@ export default function AvailabilityPage() {
   // Validation for weekly hours
   const weeklyErrors = availability.weekly.map(d => d.available && hasOverlap(d.ranges));
 
+  const handleEventActivation = async (selectedEventIds: number[]) => {
+    try {
+      // Update only the selected events
+      const updatedEvents = events.map(event => ({
+        ...event,
+        isActive: selectedEventIds.includes(event.id)
+      }));
+
+      // Transform availability data to match the API format
+      const availabilityRules = {
+        weekly: availability.weekly,
+        date_specific: availability.date_specific,
+        holidays: availability.holidays,
+        timezone: availability.timezone
+      };
+
+      // Update availability rules only for selected events
+      await Promise.all(
+        selectedEventIds.map(eventId =>
+          eventTypeApi.updateAvailabilityRules(eventId, availabilityRules)
+        )
+      );
+
+      setEvents(updatedEvents);
+      setShowEventPopup(false);
+      toast.success('Selected events updated successfully');
+    } catch (error) {
+      console.error('Failed to update events:', error);
+      toast.error('Failed to update events');
+    }
+  };
+
+  const handleAddHoliday = () => {
+    if (!newHoliday) return;
+
+    // Check if holiday already exists
+    if (availability.holidays.some(h => h.date === newHoliday)) {
+      setNotification({
+        show: true,
+        message: 'This holiday already exists',
+        type: 'error'
+      });
+      return;
+    }
+
+    setAvailability(prev => ({
+      ...prev,
+      holidays: [...prev.holidays, {
+        date: newHoliday,
+        name: 'Holiday'
+      }]
+    }));
+    setNewHoliday('');
+  };
+
   return (
     <div className="container mx-auto px-4 py-8">
       {loading ? (
@@ -430,12 +491,20 @@ export default function AvailabilityPage() {
                 Set your available hours for meetings and events
               </p>
             </div>
-            <Button
-              onClick={handleSave}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-            >
-              Save Changes
-            </Button>
+            <div className="flex space-x-2">
+              <Button
+                variant="secondary"
+                onClick={() => setShowEventPopup(true)}
+              >
+                Manage Events
+              </Button>
+              <Button
+                onClick={handleSave}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                Save Changes
+              </Button>
+            </div>
           </div>
 
           {notification.show && (
@@ -681,15 +750,7 @@ export default function AvailabilityPage() {
                       className="block w-48 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
                     />
                     <Button
-                      onClick={() => {
-                        if (newHoliday && !availability.holidays.includes(newHoliday)) {
-                          setAvailability(prev => ({
-                            ...prev,
-                            holidays: [...prev.holidays, newHoliday]
-                          }));
-                          setNewHoliday('');
-                        }
-                      }}
+                      onClick={handleAddHoliday}
                       disabled={!newHoliday}
                       className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                     >
@@ -703,7 +764,7 @@ export default function AvailabilityPage() {
                           key={idx}
                           className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800"
                         >
-                          {holiday}
+                          {holiday.name}
                           <button
                             type="button"
                             onClick={() => {
@@ -760,6 +821,13 @@ export default function AvailabilityPage() {
           </div>
         </div>
       )}
+
+      <EventActivationPopup
+        isOpen={showEventPopup}
+        onClose={() => setShowEventPopup(false)}
+        onSave={handleEventActivation}
+        events={events}
+      />
     </div>
   );
 } 

@@ -32,23 +32,23 @@ export default function EventTypesPage() {
       console.log('API Response:', res);
       
       if (res.status === 'success' && res.data) {
-        // If user is not loaded yet, show all Libink
+        // If user is not loaded yet, show all Liblink
         if (!user) {
           setEventTypes(res.data);
           return;
         }
         
-        // Filter Libink by creator_id if user is loaded
+        // Filter Liblink by creator_id if user is loaded
         const types = res.data.filter((et) => et.creator_id === user.id);
-        console.log('Filtered Libink:', types);
+        console.log('Filtered Liblink:', types);
         setEventTypes(types);
       } else {
-        console.error('Failed to load Libink:', res.message);
-        setError(res.message || 'Failed to load Libink');
+        console.error('Failed to load Liblink:', res.message);
+        setError(res.message || 'Failed to load Liblink');
       }
     } catch (error) {
-      console.error('Failed to load Libink:', error);
-      setError('An error occurred while loading Libink');
+      console.error('Failed to load Liblink:', error);
+      setError('An error occurred while loading Liblink');
     } finally {
       setIsLoading(false);
     }
@@ -65,7 +65,7 @@ export default function EventTypesPage() {
         return;
       }
 
-      // If availability is set up, proceed to create Libink
+      // If availability is set up, proceed to create Liblink
       router.push('/dashboard/event-types/new');
     } catch (error) {
       console.error('Failed to check availability:', error);
@@ -78,13 +78,13 @@ export default function EventTypesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Libink</h1>
+          <h1 className="text-2xl font-semibold text-gray-900">Liblink</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Create and manage your Libink
+            Create and manage your Liblink
           </p>
         </div>
         <Button onClick={handleCreateClick}>
-          Create New Libink
+          Create New Liblink
         </Button>
       </div>
       {isLoading ? (
@@ -96,7 +96,7 @@ export default function EventTypesPage() {
       ) : (
         <div>
           {eventTypes.length === 0 ? (
-            <div className="text-gray-500 text-center py-8">No Libink found. Click "Create New Libink" to add one.</div>
+            <div className="text-gray-500 text-center py-8">No Liblink found. Click "Create New Liblink" to add one.</div>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {eventTypes.map((eventType) => (
