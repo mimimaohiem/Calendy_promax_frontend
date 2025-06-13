@@ -39,7 +39,7 @@ export default function DashboardLayout({
           const { profile_completed, has_avatar, has_jobs } = response.data.data;
           
           // Show modal if any of these are missing
-          if (!profile_completed || !has_avatar || !has_jobs) {
+          if (!profile_completed) {
             console.log('Profile incomplete, showing modal');
             setShowProfileModal(true);
           } else {
