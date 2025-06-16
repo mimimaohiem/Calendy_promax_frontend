@@ -274,7 +274,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
         if (formData.scheduled_time) {
           formDataToSend.append('scheduled_time', formData.scheduled_time);
         }
-        formDataToSend.append('recurrence_type', formData.recurring_type);
+        formDataToSend.append('recurring_type', formData.recurring_type);
         if (formData.recurring_type !== 'none' && formData.recurring_end_date) {
           formDataToSend.append('recurring_end_date', formData.recurring_end_date);
         }
@@ -719,9 +719,9 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                         </label>
                         <div className="space-y-2">
                           <Select
-                            name="recurrence_type"
+                            name="recurring_type"
                             value={formData.recurring_type}
-                            onChange={(e) => setFormData(prev => ({ ...prev, recurrence_type: e.target.value as 'none' | 'weekly' | 'monthly' }))}
+                            onChange={(e) => setFormData(prev => ({ ...prev, recurring_type: e.target.value as 'none' | 'weekly' | 'monthly' }))}
                             className="mt-1"
                           >
                             <option value="none">No Recurrence</option>

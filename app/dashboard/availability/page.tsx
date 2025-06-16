@@ -171,11 +171,6 @@ export default function AvailabilityPage() {
       }
     } catch (error) {
       console.error('Failed to load events:', error);
-      setNotification({
-        show: true,
-        message: 'Failed to load events',
-        type: 'error'
-      });
     } finally {
       setLoading(false);
     }
