@@ -59,7 +59,6 @@ export interface EventType {
   updated_at: string;
   banner?: string;
   recurrence_type: 'weekly' | 'monthly' | null;
-  recurrence_interval: number | null;
   recurrence_end_date: string | null;
   creator?: User;
   status: boolean;
