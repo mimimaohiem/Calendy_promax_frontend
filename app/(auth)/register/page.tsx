@@ -47,7 +47,6 @@ export default function RegisterPage() {
     } else if (name === 'password_confirmation') {
       setPasswordConfirmation(value);
     }
-    // Clear error when user starts typing
     setError('');
   };
 
@@ -64,7 +63,6 @@ export default function RegisterPage() {
     try {
       await register(name, email, password, passwordConfirmation);
       
-      // Show success toast
       toast.success('Registration successful! Please check your email to verify your account.', {
         duration: 5000,
         position: 'top-right',
@@ -76,7 +74,6 @@ export default function RegisterPage() {
         },
       });
       
-      // Wait for 5 seconds before redirecting
       setTimeout(() => {
         router.push('/login');
       }, 5000);
@@ -118,28 +115,57 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-screen flex">
-      {/* Left side - Image */}
+      {/* Left side - Image with gradient overlay */}
       <div className="hidden lg:block relative w-0 flex-1">
-        <Image
-          src="/images/backround.jpg"
-          alt="Register background"
-          fill
-          className="absolute inset-0 h-full w-full object-cover"
-          priority
-        />
+        <div className="absolute inset-0 z-10">
+          <Image
+            src="/images/backround.jpg"
+            alt="Register background"
+            fill
+            className="object-cover z-10"
+            priority
+          />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#7C3AED]/80 to-[#6D28D9]/80" />
+        </div>
+        <div className="absolute inset-0 flex flex-col justify-center items-center text-white p-12">
+          <h1 className="text-5xl font-bold mb-6">Join Liblot</h1>
+          <p className="text-xl text-center max-w-md mb-8">
+            Create your account and start managing your schedule with ease.
+          </p>
+          <div className="space-y-4 text-center">
+            <div className="flex items-center justify-center space-x-2">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <span>Secure & Private</span>
+            </div>
+            <div className="flex items-center justify-center space-x-2">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Easy to Use</span>
+            </div>
+            <div className="flex items-center justify-center space-x-2">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span>Fast & Efficient</span>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Right side - Form */}
       <div className="flex-1 flex flex-col justify-center py-12 px-4 sm:px-6 lg:flex-none lg:w-1/2 lg:px-20 xl:px-24">
         <div className="mx-auto w-full max-w-sm lg:w-96">
           <div>
-            <h2 className="mt-6 text-3xl font-extrabold text-gray-900">
+            <h2 className="text-3xl font-bold tracking-tight text-gray-900">
               Create your account
             </h2>
             <p className="mt-2 text-sm text-gray-600">
-              Or{' '}
-              <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
-                sign in to your account
+              Already have an account?{' '}
+              <Link href="/login" className="font-medium text-[#7C3AED] hover:text-[#6D28D9]">
+                Sign in
               </Link>
             </p>
           </div>
@@ -147,10 +173,10 @@ export default function RegisterPage() {
           <div className="mt-8">
             <div className="mt-6">
               <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="space-y-6">
+                <div className="space-y-4">
                   <div>
-                    <label htmlFor="name" className="block text-sm font-medium text-gray-700">
-                      Name
+                    <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                      Full Name
                     </label>
                     <input
                       type="text"
@@ -158,14 +184,15 @@ export default function RegisterPage() {
                       name="name"
                       value={name}
                       onChange={handleInputChange}
-                      className="mt-1 block w-full rounded-md border border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 px-3 py-2"
+                      className="input"
+                      placeholder="Enter your full name"
                       required
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                      Email
+                    <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                      Email Address
                     </label>
                     <input
                       type="email"
@@ -173,13 +200,14 @@ export default function RegisterPage() {
                       name="email"
                       value={email}
                       onChange={handleInputChange}
-                      className="mt-1 block w-full rounded-md border border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 px-3 py-2"
+                      className="input"
+                      placeholder="Enter your email"
                       required
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
                       Password
                     </label>
                     <input
@@ -188,13 +216,14 @@ export default function RegisterPage() {
                       name="password"
                       value={password}
                       onChange={handleInputChange}
-                      className="mt-1 block w-full rounded-md border border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 px-3 py-2"
+                      className="input"
+                      placeholder="Create a password"
                       required
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="password_confirmation" className="block text-sm font-medium text-gray-700">
+                    <label htmlFor="password_confirmation" className="block text-sm font-medium text-gray-700 mb-1">
                       Confirm Password
                     </label>
                     <input
@@ -203,29 +232,24 @@ export default function RegisterPage() {
                       name="password_confirmation"
                       value={passwordConfirmation}
                       onChange={handleInputChange}
-                      className="mt-1 block w-full rounded-md border border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 px-3 py-2"
+                      className="input"
+                      placeholder="Confirm your password"
                       required
                     />
                   </div>
 
                   {error && (
-                    <div className="rounded-md bg-red-50 p-4">
-                      <div className="flex">
-                        <div className="ml-3">
-                          <h3 className="text-sm font-medium text-red-800">
-                            {error}
-                          </h3>
-                        </div>
-                      </div>
+                    <div className="rounded-lg bg-red-50 p-4 border border-red-200">
+                      <div className="text-sm text-red-700">{error}</div>
                     </div>
                   )}
 
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                    className="btn btn-primary w-full py-3"
                   >
-                    {isLoading ? 'Registering...' : 'Register'}
+                    {isLoading ? 'Creating account...' : 'Create account'}
                   </button>
                 </div>
               </form>

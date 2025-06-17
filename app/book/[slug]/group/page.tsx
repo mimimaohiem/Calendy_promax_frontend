@@ -181,7 +181,7 @@ export default function GroupBookingPage() {
       loadingRef.current = true;
       setIsLoadingTimes(true);
       
-      // For group Liblink, use the date directly from formData to avoid timezone issues
+      // For group Libink, use the date directly from formData to avoid timezone issues
       const formattedDate = eventType.type === 'group' && formData.selected_date 
         ? formData.selected_date 
         : selectedDate.toLocaleDateString('en-CA');
@@ -773,7 +773,7 @@ export default function GroupBookingPage() {
 
                 <Button
                   type="submit"
-                  className="w-full"
+                  className="w-full btn btn-primary"
                   disabled={eventType.type === 'one_on_one' && (!selectedDate || (!selectedTime && !isCustomTime)) || isSubmitting}
                   isLoading={isSubmitting}
                 >

@@ -9,13 +9,13 @@ import { Loading } from '@/components/common';
 import { cn } from '@/utils/cn';
 
 const daysOfWeek = [
+  { label: 'Sun', value: 0 },
   { label: 'Mon', value: 1 },
   { label: 'Tue', value: 2 },
   { label: 'Wed', value: 3 },
   { label: 'Thu', value: 4 },
   { label: 'Fri', value: 5 },
   { label: 'Sat', value: 6 },
-  { label: 'Sun', value: 0 },
 ];
 
 interface BookingFormData {
@@ -55,8 +55,8 @@ const Modal = ({ isOpen, onClose, title, message, type }: ModalProps) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50">
+      <div className="bg-white rounded-xl shadow-xl p-6 max-w-md w-full mx-4">
         <div className={cn(
           "text-xl font-semibold mb-4",
           type === 'success' ? 'text-green-600' : 'text-red-600'
@@ -75,6 +75,11 @@ const Modal = ({ isOpen, onClose, title, message, type }: ModalProps) => {
       </div>
     </div>
   );
+};
+
+const timeToMinutes = (timeString: string) => {
+  const [hours, minutes] = timeString.split(':').map(Number);
+  return hours * 60 + minutes;
 };
 
 export default function OneToOneBookingPage() {
@@ -185,11 +190,6 @@ export default function OneToOneBookingPage() {
       })
     };
 
-    const timeToMinutes = (timeString: string) => {
-      const [hours, minutes] = timeString.split(':').map(Number);
-      return hours * 60 + minutes;
-    };
-
     const minutesToTime = (totalMinutes: number) => {
       const hours = Math.floor(totalMinutes / 60);
       const minutes = totalMinutes % 60;
@@ -249,73 +249,54 @@ export default function OneToOneBookingPage() {
 
       const gracePeriodMinutes = nowInEventTimezoneMinutes + 15;
 
-      if (selectedDateString === currentDateString) {
-        if (rangeStartMinutes < gracePeriodMinutes) {
-          let nextSlotMinutes = gracePeriodMinutes;
-          const remainder = nextSlotMinutes % 15;
-          if (remainder > 0) {
-            nextSlotMinutes += (15 - remainder);
-          }
-          rangeStartMinutes = Math.max(rangeStartMinutes, nextSlotMinutes);
-        }
-      }
+      while (rangeStartMinutes + eventType.duration <= rangeEndMinutes) {
+        const slotStart = minutesToTime(rangeStartMinutes);
+        const slotEnd = minutesToTime(rangeStartMinutes + eventType.duration);
 
-      let slotStartMinutes = rangeStartMinutes;
-
-      while (slotStartMinutes < rangeEndMinutes) {
-        const slotEndMinutes = slotStartMinutes + eventType.duration;
-
-        if (slotEndMinutes > rangeEndMinutes) {
-          break;
-        }
-
-        const slotStartString = minutesToTime(slotStartMinutes);
-        const slotEndString = minutesToTime(slotEndMinutes);
-
-        const isAvailable = !bookedTimes.has(slotStartString);
+        const isAvailable = !bookedTimes.has(slotStart) && 
+          (selectedDateString !== currentDateString || rangeStartMinutes >= gracePeriodMinutes);
 
         slots.push({
-          start: slotStartString,
-          end: slotEndString,
-          isAvailable,
+          start: slotStart,
+          end: slotEnd,
+          isAvailable
         });
 
-        slotStartMinutes += 15;
+        rangeStartMinutes += eventType.duration;
       }
     });
 
-    slots.sort((a, b) => a.start.localeCompare(b.start));
     setAvailableTimeSlots(slots);
   };
 
   const calculateEndTime = (startTime: string) => {
-    if (!eventType || !startTime) return '';
-    
+    if (!eventType) return '';
     const [hours, minutes] = startTime.split(':').map(Number);
     const startDate = new Date();
-    startDate.setHours(hours, minutes);
-    
+    startDate.setHours(hours, minutes, 0);
     const endDate = new Date(startDate.getTime() + eventType.duration * 60000);
-    return endDate.toTimeString().slice(0, 5);
+    return endDate.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
   };
 
   const formatTimezone = (timezone: string) => {
     try {
-      const date = new Date();
       const formatter = new Intl.DateTimeFormat('en-US', {
         timeZone: timezone,
         timeZoneName: 'short'
       });
-      return formatter.format(date).split(' ').pop() || timezone;
+      return formatter.resolvedOptions().timeZone;
     } catch (error) {
       return timezone;
     }
   };
 
   const isDayAvailable = (day: number, dayOfWeek: number, date: Date) => {
-    if (!eventType?.availability_rules) return false;
+    if (!eventType) return false;
 
-    // Parse and transform availability rules
     const parsedAvailabilityRules = {
       ...eventType.availability_rules,
       weekly: eventType.availability_rules.weekly.map(day => {
@@ -329,130 +310,120 @@ export default function OneToOneBookingPage() {
       })
     };
 
-    const eventTimezone = parsedAvailabilityRules.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const formatter = new Intl.DateTimeFormat('en-CA', { 
-      year: 'numeric', 
-      month: '2-digit', 
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      year: 'numeric',
+      month: '2-digit',
       day: '2-digit',
-      timeZone: eventTimezone 
+      timeZone: parsedAvailabilityRules.timezone
     });
 
-    const checkDateString = formatter.format(date);
-    const todayString = formatter.format(new Date());
+    const dateString = formatter.format(date);
 
-    if (checkDateString < todayString) {
+    // Check if it's a holiday
+    if (parsedAvailabilityRules.holidays?.some(holiday => holiday.date === dateString)) {
       return false;
     }
 
-    // Check if it's a holiday - return false if it is
-    if (parsedAvailabilityRules.holidays && parsedAvailabilityRules.holidays.some(holiday => holiday.date === checkDateString)) {
-      return false;
-    }
-
-    const dateSpecific = parsedAvailabilityRules.date_specific?.find(d => d.date === checkDateString);
+    // Check if there's a date-specific rule
+    const dateSpecific = parsedAvailabilityRules.date_specific?.find(d => d.date === dateString);
     if (dateSpecific) {
       return dateSpecific.ranges.length > 0;
     }
 
+    // Check weekly availability
     const weeklyDay = parsedAvailabilityRules.weekly.find(w => w.day === dayOfWeek);
-    return weeklyDay?.available || false;
+    return weeklyDay?.available && weeklyDay.ranges.length > 0;
   };
 
   const handleDateSelect = (date: Date) => {
-    const localDate = new Date(date);
-    localDate.setHours(0, 0, 0, 0);
-    
-    setSelectedDate(localDate);
+    setSelectedDate(date);
     setSelectedTime(null);
     setIsCustomTime(false);
     setFormData(prev => ({
       ...prev,
-      selected_date: localDate.toLocaleDateString('en-CA'),
+      selected_date: date.toLocaleDateString('en-CA'),
       selected_time: '',
-      custom_start_time: '',
+      custom_start_time: ''
     }));
   };
 
   const handleTimeSelect = (timeSlot: TimeSlot) => {
-    if (!timeSlot.isAvailable) return;
-    
     setSelectedTime(timeSlot.start);
     setIsCustomTime(false);
     setFormData(prev => ({
       ...prev,
       selected_time: timeSlot.start,
-      custom_start_time: '',
+      custom_start_time: ''
     }));
   };
 
   const handleCustomTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { value } = e.target;
+    const time = e.target.value;
+    setSelectedTime(time);
+    setIsCustomTime(true);
     setFormData(prev => ({
       ...prev,
-      custom_start_time: value,
-      selected_time: value,
+      selected_time: '',
+      custom_start_time: time
     }));
-    setSelectedTime(value);
-    setError('');
   };
 
   const isCustomTimeAvailable = (time: string) => {
-    if (!time) return true;
-    
-    const matchingSlot = availableTimeSlots.find(slot => 
-      slot.start === time && slot.isAvailable
-    );
-    
-    return !matchingSlot;
+    if (!eventType || !selectedDate) return false;
+    const [hours, minutes] = time.split(':').map(Number);
+    const startMinutes = hours * 60 + minutes;
+    const endMinutes = startMinutes + eventType.duration;
+    return availableTimeSlots.some(slot => {
+      const slotStart = timeToMinutes(slot.start);
+      const slotEnd = timeToMinutes(slot.end);
+      return startMinutes >= slotStart && endMinutes <= slotEnd;
+    });
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: value,
+      [name]: value
     }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!eventType || !selectedDate || !selectedTime) return;
+    if (!eventType || !selectedDate) return;
+
+    setIsSubmitting(true);
+    setError('');
 
     try {
-      setIsSubmitting(true);
       const bookingData = {
+        ...formData,
         event_type_id: eventType.id,
-        booker_name: formData.booker_name,
-        booker_email: formData.booker_email,
-        selected_date: formData.selected_date,
-        selected_time: formData.selected_time
+        selected_date: selectedDate.toLocaleDateString('en-CA'),
+        selected_time: isCustomTime ? formData.custom_start_time : formData.selected_time
       };
 
       const res = await bookingApi.create(bookingData);
       if (res.status === 'success') {
         setModal({
           isOpen: true,
-          title: 'Success',
-          message: 'Your booking has been confirmed!',
+          title: 'Booking Confirmed',
+          message: 'Your booking has been confirmed. You will receive a confirmation email shortly.',
           type: 'success'
+        });
+      } else {
+        setModal({
+          isOpen: true,
+          title: 'Booking Failed',
+          message: res.message || 'Failed to create booking',
+          type: 'error'
         });
       }
     } catch (error: any) {
-      console.error('Failed to create booking:', error);
-      
-      let errorMessage = 'Failed to create booking. Please try again.';
-      let errorTitle = 'Booking Failed';
-
-      if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
-
       setModal({
         isOpen: true,
-        title: errorTitle,
-        message: errorMessage,
+        title: 'Booking Failed',
+        message: error.response?.data?.message || 'An error occurred',
         type: 'error'
       });
     } finally {
@@ -463,7 +434,7 @@ export default function OneToOneBookingPage() {
   const handleCloseModal = () => {
     setModal(prev => ({ ...prev, isOpen: false }));
     if (modal.type === 'success') {
-      router.push('/login');
+      router.push('/');
     }
   };
 
@@ -471,7 +442,6 @@ export default function OneToOneBookingPage() {
     setCurrentMonth(prev => {
       const newDate = new Date(prev);
       newDate.setMonth(prev.getMonth() - 1);
-      newDate.setHours(0, 0, 0, 0);
       return newDate;
     });
   };
@@ -480,23 +450,16 @@ export default function OneToOneBookingPage() {
     setCurrentMonth(prev => {
       const newDate = new Date(prev);
       newDate.setMonth(prev.getMonth() + 1);
-      newDate.setHours(0, 0, 0, 0);
       return newDate;
     });
   };
 
   const getDaysInMonth = (date: Date) => {
-    const year = date.getFullYear();
-    const month = date.getMonth();
-    return new Date(year, month + 1, 0).getDate();
+    return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
   };
 
   const getFirstDayOfMonth = (date: Date) => {
-    const year = date.getFullYear();
-    const month = date.getMonth();
-    const firstDay = new Date(year, month, 1);
-    const day = firstDay.getDay();
-    return day === 0 ? 6 : day - 1;
+    return new Date(date.getFullYear(), date.getMonth(), 1).getDay();
   };
 
   if (isLoading) {
@@ -507,271 +470,266 @@ export default function OneToOneBookingPage() {
     );
   }
 
-  if (error || !eventType) {
+  if (error) {
     return (
-      <div className="flex h-[50vh] items-center justify-center">
-        <div className="text-red-500">{error || 'Event type not found'}</div>
+      <div className="rounded-lg bg-red-50 p-4 border border-red-200">
+        <div className="text-sm text-red-700">{error}</div>
       </div>
     );
   }
 
+  if (!eventType) {
+    return null;
+  }
+
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50">
-      <div className="flex-1 flex flex-col md:flex-row gap-8 px-8 py-8 max-w-7xl mx-auto w-full">
-        {/* Left: Event Info & Calendar */}
-        <div className="w-full md:w-2/3 lg:w-3/5">
-          <div className="bg-white rounded-lg shadow p-0 md:p-0 border">
-            <div className="bg-blue-900 text-white text-sm px-4 py-2 rounded-t-lg">
-              Select a date and time to book this event
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-4xl mx-auto px-4 py-4 sm:py-8">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div className="p-4 sm:p-6 border-b border-gray-200">
+            <div className="flex items-center space-x-4">
+              <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-full overflow-hidden bg-[#7C3AED]/10 flex items-center justify-center text-[#7C3AED] font-medium text-lg sm:text-xl">
+                {eventType.creator?.avatar ? (
+                  <img
+                    src={`${apiUrl}/assets/uploads/users/avatars/${eventType.creator.avatar}`}
+                    alt={eventType.creator.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  eventType.creator?.name.charAt(0).toUpperCase()
+                )}
+              </div>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold text-gray-900">{eventType.title}</h1>
+                <p className="text-sm sm:text-base text-gray-600">{eventType.creator?.name}</p>
+              </div>
             </div>
-            <div className="flex flex-col md:flex-row">
-              {/* Event Info */}
-              <div className="flex-1 p-6 border-r border-gray-100">
-                <div className="mb-4">
-                  <div className="flex items-center gap-3 mb-4">
-                    {eventType.creator?.avatar ? (
-                      <img
-                        src={`${apiUrl}/assets/uploads/users/avatars/${eventType.creator.avatar}`}
-                        alt={eventType.creator.name}
-                        className="w-12 h-12 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-medium">
-                        {eventType.creator?.name?.charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                    <div>
-                      <div className="font-medium">{eventType.creator?.name}</div>
-                    </div>
-                  </div>
-                  <div className="text-2xl font-bold mt-1">{eventType.name}</div>
-                  <div className="flex items-center gap-2 text-gray-500 mt-2">
-                    <span>🕒 {eventType.duration} min</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-500 mt-1">
-                    <span>📍 
-                      {eventType.location === 'google_meet' ? 'Google Meeting' : 'Offline'}
-                    </span>
-                  </div>
-                  {eventType.description && (
-                    <div className="mt-4 text-gray-600 overflow-y-auto break-words whitespace-pre-wrap w-full max-w-[300px]">
-                      {eventType.description}
-                    </div>
-                  )}
 
-                  {eventType.banner && (
-                  <div className="mb-4">
-                    <img 
-                      src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
-                      alt="Event banner"
-                      className="w-full h-48 object-cover rounded-lg"
-                    />
-                  </div>
-                )}
-                </div>
+            <div className="mt-4 sm:mt-6 space-y-3 sm:space-y-4">
+              <div className="flex items-center gap-2 text-sm sm:text-base text-gray-600">
+                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>{eventType.duration} minutes</span>
               </div>
-              {/* Calendar */}
-              <div className="flex-1 p-6">
-                <div className="text-center font-medium mb-2">Select a Date & Time</div>
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <button
-                      onClick={handlePrevMonth}
-                      className="text-gray-400 hover:text-gray-600"
-                    >
-                      &lt;
-                    </button>
-                    <span className="text-gray-700 font-semibold">
-                      {currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}
-                    </span>
-                    <button
-                      onClick={handleNextMonth}
-                      className="text-gray-400 hover:text-gray-600"
-                    >
-                      &gt;
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-7 gap-1 text-xs text-gray-500 mb-2">
-                    {daysOfWeek.map(day => (
-                      <span key={day.value}>{day.label}</span>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-7 gap-1 text-sm">
-                    {/* Add empty cells for days before the 1st */}
-                    {Array.from(
-                      { length: getFirstDayOfMonth(currentMonth) },
-                      (_, i) => (
-                        <div key={`empty-${i}`} className="w-8 h-8"></div>
-                      )
-                    )}
-                    {/* Add days of the month */}
-                    {Array.from(
-                      { length: getDaysInMonth(currentMonth) },
-                      (_, i) => {
-                        const day = i + 1;
-                        const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
-                        const dayOfWeek = date.getDay();
-                        const isAvailable = isDayAvailable(day, dayOfWeek, date);
-                        const isSelected = selectedDate && 
-                          selectedDate.getDate() === day &&
-                          selectedDate.getMonth() === currentMonth.getMonth() &&
-                          selectedDate.getFullYear() === currentMonth.getFullYear();
 
-                        return (
-                          <button
-                            key={i}
-                            type="button"
-                            onClick={() => {
-                              if (isAvailable) {
-                                handleDateSelect(date);
-                              }
-                            }}
-                            className={cn(
-                              'px-2 py-1 rounded-full transition-colors',
-                              isAvailable
-                                ? 'bg-blue-100 text-blue-700 hover:bg-blue-200 cursor-pointer'
-                                : 'text-gray-400 cursor-not-allowed',
-                              isSelected && 'bg-blue-500 text-white hover:bg-blue-600'
-                            )}
-                            disabled={!isAvailable}
-                          >
-                            {day}
-                          </button>
-                        );
-                      }
-                    )}
-                  </div>
-                  <div className="mt-4 text-xs text-gray-500 text-center">
-                    Time zone<br />
-                    {eventType.availability_rules?.timezone ? 
-                      formatTimezone(eventType.availability_rules.timezone) : 
-                      'Indochina Time (10:09)'}
-                  </div>
-                </div>
-                {selectedDate && (
-                  <div className="mt-4">
-                    <div className="text-center font-medium mb-2">Available Times</div>
-                    {isLoadingTimes ? (
-                      <div className="grid grid-cols-3 gap-2 max-h-[300px] overflow-y-auto">
-                        {Array.from({ length: 9 }).map((_, index) => (
-                          <LoadingTimeSlot key={index} />
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-3 gap-2 max-h-[300px] overflow-y-auto">
-                        {availableTimeSlots.map((timeSlot, index) => (
-                          <Button
-                            key={index}
-                            variant={selectedTime === timeSlot.start && !isCustomTime ? 'primary' : 'secondary'}
-                            className={cn(
-                              'w-full',
-                              !timeSlot.isAvailable && 'opacity-50 cursor-not-allowed'
-                            )}
-                            onClick={() => handleTimeSelect(timeSlot)}
-                            disabled={!timeSlot.isAvailable}
-                          >
-                            {timeSlot.start} - {timeSlot.end}
-                          </Button>
-                        ))}
-                      </div>
-                    )}
-                    {/* <div className="mt-4">
-                      <Button
-                        variant={isCustomTime ? 'primary' : 'secondary'}
-                        className="w-full"
-                        onClick={() => {
-                          setIsCustomTime(true);
-                          setSelectedTime(null);
-                          setFormData(prev => ({
-                            ...prev,
-                            selected_time: '',
-                            custom_start_time: '',
-                          }));
-                        }}
-                      >
-                        Suggest Custom Time
-                      </Button>
-                    </div> */}
-                    {isCustomTime && selectedDate && (
-                      <div className="space-y-2 mt-4">
-                        <Input
-                          label="Start Time"
-                          name="custom_start_time"
-                          type="time"
-                          value={formData.custom_start_time}
-                          onChange={handleCustomTimeChange}
-                          required
-                        />
-                        {formData.custom_start_time && (
-                          <>
-                            {isCustomTimeAvailable(formData.custom_start_time) ? (
-                              <div className="text-sm text-gray-600">
-                                End Time: {calculateEndTime(formData.custom_start_time)}
-                              </div>
-                            ) : (
-                              <div className="text-sm text-yellow-600">
-                                This time slot is already available in the list above. Please select it from there.
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
+              <div className="flex items-center gap-2 text-sm sm:text-base text-gray-600">
+                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>
+                  {eventType.location === 'google_meet' ? 'Google Meet' : 
+                   eventType.location === 'offline' ? 'Offline Meeting' :
+                   eventType.location}
+                </span>
               </div>
+
+              {eventType.description && (
+                <div className="text-sm sm:text-base text-gray-600">
+                  <p className="whitespace-pre-wrap">{eventType.description}</p>
+                </div>
+              )}
+
+              {eventType.banner && (
+                <div className="mt-3 sm:mt-4">
+                  <img 
+                    src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
+                    alt="Event banner"
+                    className="w-full h-full sm:h-full object-cover rounded-lg"
+                  />
+                </div>
+              )}
             </div>
           </div>
-        </div>
 
-        {/* Right: Booking Form */}
-        <div className="w-full md:w-1/3 lg:w-2/5">
-          <div className="bg-white rounded-lg shadow p-6">
-            <h2 className="text-xl font-semibold mb-4">Book This Event</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <Input
-                label="Your Name"
-                name="booker_name"
-                value={formData.booker_name}
-                onChange={handleInputChange}
-                required
-                disabled={!selectedDate || (!selectedTime && !isCustomTime)}
-              />
-              <Input
-                label="Your Email"
-                name="booker_email"
-                type="email"
-                value={formData.booker_email}
-                onChange={handleInputChange}
-                required
-                disabled={!selectedDate || (!selectedTime && !isCustomTime)}
-              />
-              {selectedDate && (
-                <div className="text-sm text-gray-600">
-                  Selected Date: {selectedDate.toLocaleDateString('vi-VN')}
+          <div className="p-4 sm:p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+              {/* Calendar */}
+              <div>
+                <div className="flex items-center justify-between mb-3 sm:mb-4">
+                  <h2 className="text-base sm:text-lg font-semibold text-gray-900">Select a Date & Time</h2>
+                  <div className="text-xs sm:text-sm text-gray-500">
+                    {formatTimezone(eventType.availability_rules.timezone)}
+                  </div>
                 </div>
-              )}
-              {selectedTime && !isCustomTime && (
-                <div className="text-sm text-gray-600">
-                  Selected Time: {selectedTime}
+
+                <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+                  <div className="flex items-center justify-between p-3 sm:p-4 border-b border-gray-200">
+                    <button
+                      onClick={handlePrevMonth}
+                      className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors duration-150"
+                    >
+                      <svg className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                      </svg>
+                    </button>
+                    <div className="text-base sm:text-lg font-semibold text-gray-900">
+                      {currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}
+                    </div>
+                    <button
+                      onClick={handleNextMonth}
+                      className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors duration-150"
+                    >
+                      <svg className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-px bg-gray-200">
+                    {daysOfWeek.map(day => (
+                      <div
+                        key={day.value}
+                        className="bg-gray-50 p-1.5 sm:p-2 text-center text-xs sm:text-sm font-medium text-gray-500"
+                      >
+                        {day.label}
+                      </div>
+                    ))}
+
+                    {Array.from({ length: getFirstDayOfMonth(currentMonth) }).map((_, index) => (
+                      <div key={`empty-${index}`} className="bg-white" />
+                    ))}
+
+                    {Array.from({ length: getDaysInMonth(currentMonth) }).map((_, index) => {
+                      const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), index + 1);
+                      const isAvailable = isDayAvailable(index + 1, date.getDay(), date);
+                      const isSelected = selectedDate?.toDateString() === date.toDateString();
+
+                      return (
+                        <button
+                          key={index}
+                          onClick={() => isAvailable && handleDateSelect(date)}
+                          disabled={!isAvailable}
+                          className={cn(
+                            "p-1.5 sm:p-2 text-center text-xs sm:text-sm transition-colors duration-150",
+                            isAvailable
+                              ? "hover:bg-gray-50 cursor-pointer"
+                              : "text-gray-300 cursor-not-allowed",
+                            isSelected && "bg-[#7C3AED] text-white hover:bg-[#7C3AED]"
+                          )}
+                        >
+                          {index + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              )}
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={!selectedDate || (!selectedTime && !isCustomTime) || isSubmitting}
-                isLoading={isSubmitting}
-              >
-                Book Now
-              </Button>
-              {error && (
-                <div className="text-red-500 text-sm mt-2">{error}</div>
-              )}
-            </form>
+
+                {/* Time Slots */}
+                {selectedDate && (
+                  <div className="mt-4 sm:mt-6">
+                    <h3 className="text-xs sm:text-sm font-medium text-gray-900 mb-2 sm:mb-3">
+                      Available Times for {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+                    </h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2">
+                      {isLoadingTimes ? (
+                        Array.from({ length: 6 }).map((_, index) => (
+                          <LoadingTimeSlot key={index} />
+                        ))
+                      ) : availableTimeSlots.length > 0 ? (
+                        availableTimeSlots.map((slot, index) => (
+                          <button
+                            key={index}
+                            onClick={() => handleTimeSelect(slot)}
+                            disabled={!slot.isAvailable}
+                            className={cn(
+                              "p-1.5 sm:p-2 text-xs sm:text-sm rounded-lg border transition-colors duration-150",
+                              slot.isAvailable
+                                ? "border-gray-200 hover:border-[#7C3AED] hover:bg-[#7C3AED]/5"
+                                : "border-gray-100 bg-gray-50 text-gray-400 cursor-not-allowed",
+                              selectedTime === slot.start && "border-[#7C3AED] bg-[#7C3AED]/5 text-[#7C3AED]"
+                            )}
+                          >
+                            {new Date(`2000-01-01T${slot.start}`).toLocaleTimeString('en-US', {
+                              hour: 'numeric',
+                              minute: '2-digit',
+                              hour12: true
+                            })}
+                          </button>
+                        ))
+                      ) : (
+                        <div className="col-span-full text-center py-3 sm:py-4 text-xs sm:text-sm text-gray-500">
+                          No available times for this date
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Booking Form */}
+              <div>
+                <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
+                  <h2 className="text-base sm:text-lg font-semibold text-gray-900 mb-4 sm:mb-6">Enter Details</h2>
+                  <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+                    <div>
+                      <label htmlFor="booker_name" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                        Name
+                      </label>
+                      <Input
+                        type="text"
+                        id="booker_name"
+                        name="booker_name"
+                        value={formData.booker_name}
+                        onChange={handleInputChange}
+                        placeholder="Your name"
+                        required
+                        className="input text-sm sm:text-base"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="booker_email" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                        Email
+                      </label>
+                      <Input
+                        type="email"
+                        id="booker_email"
+                        name="booker_email"
+                        value={formData.booker_email}
+                        onChange={handleInputChange}
+                        placeholder="your@email.com"
+                        required
+                        className="input text-sm sm:text-base"
+                      />
+                    </div>
+
+                    {selectedDate && selectedTime && (
+                      <div className="rounded-lg bg-gray-50 p-3 sm:p-4">
+                        <div className="text-xs sm:text-sm text-gray-600 mb-1.5 sm:mb-2">Selected Time</div>
+                        <div className="text-sm sm:text-base font-medium text-gray-900">
+                          {selectedDate.toLocaleDateString('en-US', {
+                            weekday: 'long',
+                            month: 'long',
+                            day: 'numeric'
+                          })}
+                        </div>
+                        <div className="text-sm sm:text-base font-medium text-gray-900">
+                          {new Date(`2000-01-01T${selectedTime}`).toLocaleTimeString('en-US', {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                            hour12: true
+                          })} - {calculateEndTime(selectedTime)}
+                        </div>
+                      </div>
+                    )}
+
+                    <Button
+                      type="submit"
+                      className="btn btn-primary w-full text-sm sm:text-base"
+                      disabled={!selectedDate || !selectedTime || isSubmitting}
+                    >
+                      {isSubmitting ? 'Confirming...' : 'Confirm Booking'}
+                    </Button>
+                  </form>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      
+
       <Modal
         isOpen={modal.isOpen}
         onClose={handleCloseModal}
