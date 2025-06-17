@@ -67,11 +67,13 @@ export default function EventActivationPopup({
         <div className="flex justify-end space-x-2">
           <Button
             variant="secondary"
+            className="btn-secondary"
             onClick={onClose}
           >
             Cancel
           </Button>
           <Button
+            className="btn-primary"
             onClick={() => onSave(selectedEvents)}
           >
             Save Changes

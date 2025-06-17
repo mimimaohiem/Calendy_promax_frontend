@@ -44,7 +44,7 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
     }
   };
 
-  const handleStatusUpdate = async (newStatus: 'confirmed' | 'cancelled' | 'rescheduled') => {
+  const handleStatusUpdate = async (newStatus: 'confirmed' | 'cancelled' | 'rescheduled' ) => {
     if (!booking) return;
 
     setIsUpdating(true);
@@ -172,6 +172,7 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
                         'bg-green-100 text-green-800': booking.status === 'confirmed',
                         'bg-red-100 text-red-800': booking.status === 'cancelled',
                         'bg-yellow-100 text-yellow-800': booking.status === 'rescheduled',
+                        'bg-blue-100 text-blue-800': booking.status === 'completed',
                       }
                     )}
                   >

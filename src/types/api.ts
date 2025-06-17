@@ -74,7 +74,7 @@ export interface Booking {
   booker_email: string;
   selected_date: string;
   selected_time: string;
-  status: 'pending' | 'confirmed' | 'cancelled' | 'rescheduled';
+  status: 'pending' | 'confirmed' | 'cancelled' | 'rescheduled' | 'completed';
   created_at: string;
   updated_at: string;
   event_type: EventType;

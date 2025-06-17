@@ -28,7 +28,7 @@ export default function Header() {
                 Liblot
               </Link>
             </div>
-            <div className="ml-6 flex space-x-4">
+            <div className="mr-10 ml-5 flex space-x-4">
               {navigation.map((item) => (
                 <Link
                   key={item.name}
