@@ -869,6 +869,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                     type="button"
                     variant={formData.location === 'google_meet' ? 'primary' : 'secondary'}
                     size="sm"
+                    className={formData.location === 'google_meet' ? 'btn-primary' : 'btn-secondary'}
                     onClick={() => setFormData(prev => ({ ...prev, location: 'google_meet' }))}
                   >
                     Google Meet
@@ -877,6 +878,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                     type="button"
                     variant={formData.location === 'offline' ? 'primary' : 'secondary'}
                     size="sm"
+                    className={formData.location === 'offline' ? 'btn-primary' : 'btn-secondary'}
                     onClick={() => setFormData(prev => ({ ...prev, location: 'offline' }))}
                   >
                     Offline

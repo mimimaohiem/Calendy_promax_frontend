@@ -365,4 +365,19 @@ export const availabilityApi = {
   },
 };
 
+// Rating API
+export const ratingApi = {
+  submit: async (bookingId: string, data: { rating: number; comment?: string }): Promise<ApiResponse<any>> => {
+    console.log('API Request:', { url: `/ratings/${bookingId}`, method: 'POST', data });
+    const response = await api.post(`/ratings/${bookingId}`, data);
+    return response.data;
+  },
+
+  getHostRatings: async (hostId: string): Promise<ApiResponse<any>> => {
+    console.log('API Request:', { url: `/ratings/host/${hostId}`, method: 'GET' });
+    const response = await api.get(`/ratings/host/${hostId}`);
+    return response.data;
+  },
+};
+
 export { api }; 

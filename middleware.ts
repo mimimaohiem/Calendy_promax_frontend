@@ -6,10 +6,12 @@ const publicPaths = [
   '/login',
   '/register',
   '/book',
+  '/verify-email',
   '/auth/google',
   '/auth/google/callback',
   '/api/auth/google',
-  '/api/auth/google/callback'
+  '/api/auth/google/callback',
+  '/rating'
 ];
 
 export function middleware(request: NextRequest) {
