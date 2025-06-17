@@ -549,6 +549,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
             type="submit"
             form="event-type-form"
             isLoading={isSaving}
+            className='btn btn-primary'
           >
             Save changes
           </Button>
@@ -651,6 +652,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                       type="button"
                       variant={formData.type === 'one_on_one' ? 'primary' : 'secondary'}
                       size="sm"
+                      className={formData.type === 'one_on_one' ? 'btn-primary' : 'btn-secondary'}
                       onClick={() => setFormData(prev => ({ ...prev, type: 'one_on_one' }))}
                     >
                       One-on-One
@@ -659,6 +661,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                       type="button"
                       variant={formData.type === 'group' ? 'primary' : 'secondary'}
                       size="sm"
+                      className={formData.type === 'group' ? 'btn-primary' : 'btn-secondary'}
                       onClick={() => setFormData(prev => ({ ...prev, type: 'group' }))}
                     >
                       Group
@@ -980,7 +983,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
 
             {/* Save button for mobile */}
             <div>
-              <Button type="submit" isLoading={isSaving} className="w-full">
+              <Button type="submit" isLoading={isSaving} className="w-full btn btn-primary">
                 Save changes
               </Button>
             </div>

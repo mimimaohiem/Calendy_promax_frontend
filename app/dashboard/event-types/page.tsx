@@ -6,7 +6,6 @@ import { eventTypeApi, availabilityApi } from '@/lib/api';
 import { EventType } from '@/types/api';
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/common';
 import { Loading } from '@/components/common';
-import { Comic_Neue } from 'next/font/google';
 import { useRouter } from 'next/navigation';
 import GoogleLinkPopup from '@/components/dashboard/GoogleLinkPopup';
 
@@ -32,23 +31,21 @@ export default function EventTypesPage() {
       console.log('API Response:', res);
       
       if (res.status === 'success' && res.data) {
-        // If user is not loaded yet, show all Liblink
         if (!user) {
           setEventTypes(res.data);
           return;
         }
         
-        // Filter Liblink by creator_id if user is loaded
         const types = res.data.filter((et) => et.creator_id === user.id);
-        console.log('Filtered Liblink:', types);
+        console.log('Filtered Libink:', types);
         setEventTypes(types);
       } else {
-        console.error('Failed to load Liblink:', res.message);
-        setError(res.message || 'Failed to load Liblink');
+        console.error('Failed to load Libink:', res.message);
+        setError(res.message || 'Failed to load Libink');
       }
     } catch (error) {
-      console.error('Failed to load Liblink:', error);
-      setError('An error occurred while loading Liblink');
+      console.error('Failed to load Libink:', error);
+      setError('An error occurred while loading Libink');
     } finally {
       setIsLoading(false);
     }
@@ -56,16 +53,13 @@ export default function EventTypesPage() {
 
   const handleCreateClick = async () => {
     try {
-      // Check if user has set up availability
       const response = await availabilityApi.get();
       
       if (!response.data) {
-        // If no availability is set up, redirect to availability page
         router.push('/dashboard/availability');
         return;
       }
 
-      // If availability is set up, proceed to create Liblink
       router.push('/dashboard/event-types/new');
     } catch (error) {
       console.error('Failed to check availability:', error);
@@ -75,61 +69,104 @@ export default function EventTypesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Liblink</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Create and manage your Liblink
+          <h1 className="text-3xl font-bold text-white">Libink</h1>
+          <p className="mt-2 text-base text-white">
+            Create and manage your booking links
           </p>
         </div>
-        <Button onClick={handleCreateClick}>
-          Create New Liblink
+        <Button 
+          onClick={handleCreateClick}
+          className="btn btn-primary px-6 py-3"
+        >
+          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
+          </svg>
+          Create New Libink
         </Button>
       </div>
+
       {isLoading ? (
         <div className="flex h-[50vh] items-center justify-center">
           <Loading size="lg" />
         </div>
       ) : error ? (
-        <div className="text-red-500 text-center py-8">{error}</div>
+        <div className="rounded-lg bg-red-50 p-4 border border-red-200">
+          <div className="text-sm text-red-700">{error}</div>
+        </div>
       ) : (
         <div>
           {eventTypes.length === 0 ? (
-            <div className="text-gray-500 text-center py-8">No Liblink found. Click "Create New Liblink" to add one.</div>
+            <div className="main-glass text-center py-12 rounded-lg shadow-sm border border-gray-100">
+              <div className="mx-auto w-24 h-24 bg-gradient-to-br from-[#A259FF]/20 to-[#F266C1]/20 rounded-full flex items-center justify-center mb-4">
+                <svg className="w-12 h-12 text-[#A259FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No Libink yet</h3>
+              <p className="text-gray-600 mb-6">Create your first Libink to start accepting bookings</p>
+              <Button 
+                onClick={handleCreateClick}
+                className="btn btn-primary"
+              >
+                Create New Libink
+              </Button>
+            </div>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {eventTypes.map((eventType) => (
-                <Card key={eventType.id}>
+                <Card key={eventType.id} className="main-glass group hover:shadow-lg transition-shadow duration-200">
                   <CardHeader>
-                    <CardTitle>{eventType.name}</CardTitle>
-                    <CardDescription>
-                      {eventType.duration} minutes • {eventType.location} • {eventType.type === 'one_on_one' ? 'One-on-One' : 'Group'}
-                      {eventType.type === 'group' && eventType.max_participants && ` (Max ${eventType.max_participants} participants)`}
+                    <CardTitle className="text-xl font-semibold text-gray-900 group-hover:text-[#7C3AED] transition-colors duration-200">
+                      {eventType.name}
+                    </CardTitle>
+                    <CardDescription className="mt-2">
+                      <div className="flex items-center space-x-2 text-sm text-gray-600">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>{eventType.duration} minutes</span>
+                      </div>
+                      <div className="flex items-center space-x-2 text-sm text-gray-600 mt-1">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span>{eventType.location}</span>
+                      </div>
+                      <div className="flex items-center space-x-2 text-sm text-gray-600 mt-1">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <span>
+                          {eventType.type === 'one_on_one' ? 'One-on-One' : 'Group'}
+                          {eventType.type === 'group' && eventType.max_participants && ` (Max ${eventType.max_participants})`}
+                        </span>
+                      </div>
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-gray-500">
-                          {eventType.description || 'No description'}
-                        </span>
+                    <div className="flex flex-col gap-4">
+                      <p className="text-sm text-gray-700">
+                        {eventType.description || 'No description provided'}
+                      </p>
+                      <div className="flex items-center justify-between pt-2">
                         <Button
                           variant="secondary"
                           onClick={() => router.push(`/dashboard/event-types/${eventType.id}`)}
+                          className="btn btn-secondary"
                         >
                           Edit
                         </Button>
-                      </div>
-                      <div className="text-xs text-primary-700 mt-2">
-                        Booking link:{' '}
                         <a
                           href={`/book/${eventType.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="underline hover:text-primary-900"
+                          className="text-sm text-[#7C3AED] hover:text-[#6D28D9] transition-colors duration-200"
                         >
-                          {window.location.origin}/book/{eventType.slug}
+                          View booking page →
                         </a>
                       </div>
                     </div>

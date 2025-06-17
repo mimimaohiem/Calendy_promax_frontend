@@ -1,17 +1,11 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { Toaster } from 'react-hot-toast';
 
-const inter = Inter({
-  subsets: ["vietnamese"],
-  variable: "--font-inter",
-});
-
 export const metadata: Metadata = {
   title: "Liblot",
-  description: "A Liblot built with Next.js and Laravel",
+  description: "Modern scheduling platform for everyone",
 };
 
 export default function RootLayout({
@@ -20,11 +14,27 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={`${inter.variable} antialiased`}>
+    <html lang="en" className="h-full">
+      <body className={`font-sans antialiased min-h-full`}>
+        {/* Background overlay */}
+        <div aria-hidden="true" className="fixed inset-0 -z-10 w-full h-full bg-cover bg-center" style={{backgroundImage: "url('/images/background_dashboard.png')"}} />
         <AuthProvider>
+          <main className="relative min-h-screen">
           {children}
-          <Toaster position="top-right" toastOptions={{ duration: 10000 }} />
+          </main>
+          <Toaster 
+            position="top-right" 
+            toastOptions={{ 
+              duration: 4000,
+              style: {
+                background: '#fff',
+                color: '#363636',
+                boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+                borderRadius: '0.75rem',
+                padding: '1rem',
+              },
+            }} 
+          />
         </AuthProvider>
       </body>
     </html>

@@ -24,6 +24,7 @@ export interface EventType {
   id: number;
   creator_id: number;
   name: string;
+  title: string;
   slug: string;
   duration: number;
   location: 'google_meet' | 'offline';
@@ -61,6 +62,7 @@ export interface EventType {
   recurrence_type: 'weekly' | 'monthly' | null;
   recurrence_end_date: string | null;
   creator?: User;
+  user?: User;
   status: boolean;
 }
 
@@ -75,6 +77,7 @@ export interface Booking {
   status: 'pending' | 'confirmed' | 'cancelled' | 'rescheduled';
   created_at: string;
   updated_at: string;
+  event_type: EventType;
 }
 
 export interface LoginRequest {

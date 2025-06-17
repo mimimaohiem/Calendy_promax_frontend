@@ -1,5 +1,6 @@
 import { ButtonHTMLAttributes, forwardRef } from 'react';
 import { cn } from '@/utils/cn';
+import { Loading } from './Loading';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'outline';
@@ -12,9 +13,9 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const baseStyles = 'inline-flex items-center justify-center rounded-md font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
     
     const variants = {
-      primary: 'bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500 shadow-sm hover:shadow-md',
-      secondary: 'bg-gray-200 text-gray-800 hover:bg-gray-300 focus:ring-gray-400',
-      outline: 'border-2 border-blue-600 text-blue-600 hover:bg-blue-50 focus:ring-blue-500'
+      primary: 'bg-gradient-to-r from-[#A259FF] to-[#F266C1] text-white shadow-sm hover:brightness-110 focus:ring-[#A259FF] hover:shadow-md',
+      secondary: 'bg-gray-100/80 backdrop-blur-md text-gray-800 hover:bg-gray-200/80 focus:ring-gray-400',
+      outline: 'border-2 border-[#A259FF] text-[#A259FF] bg-gray-800 hover:bg-[#F266C1]/10 focus:ring-[#A259FF]'
     };
 
     const sizes = {
@@ -37,7 +38,9 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {isLoading ? (
-          <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          <div className="mr-2">
+            <Loading size="sm" />
+          </div>
         ) : null}
         {children}
       </button>

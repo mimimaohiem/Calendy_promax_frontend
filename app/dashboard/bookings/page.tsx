@@ -8,7 +8,6 @@ import { cn } from '@/utils/cn';
 import { Button } from '@/components/common';
 
 const formatTime = (time: string): string => {
-  // Handle both HH:mm:ss and HH:mm formats
   const [hours, minutes] = time.split(':').map(Number);
   const date = new Date();
   date.setHours(hours, minutes, 0);
@@ -71,51 +70,30 @@ export default function BookingsPage() {
 
   if (error) {
     return (
-      <div className="rounded-md bg-red-50 p-4">
-        <div className="flex">
-          <div className="flex-shrink-0">
-            <svg
-              className="h-5 w-5 text-red-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
-          </div>
-          <div className="ml-3">
-            <h3 className="text-sm font-medium text-red-800">{error}</h3>
-          </div>
-        </div>
+      <div className="rounded-lg bg-red-50 p-4 border border-red-200">
+        <div className="text-sm text-red-700">{error}</div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Bookings</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="text-3xl font-bold text-white">Bookings</h1>
+          <p className="mt-2 text-base text-white">
             Manage and view all your bookings
           </p>
         </div>
         <Button
           onClick={loadBookings}
-          className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+          className="btn btn-primary"
         >
           <svg
-            className="-ml-1 mr-2 h-5 w-5"
+            className="w-5 h-5 mr-2"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
           >
             <path
               strokeLinecap="round"
@@ -128,15 +106,15 @@ export default function BookingsPage() {
         </Button>
       </div>
 
-      <div className="bg-white shadow overflow-hidden sm:rounded-lg">
+      <div className="main-glass rounded-xl shadow-sm border border-gray-200/50 overflow-hidden">
         {bookings.length === 0 ? (
           <div className="text-center py-12">
+            <div className="mx-auto w-24 h-24 bg-gradient-to-br from-[#A259FF]/20 to-[#F266C1]/20 rounded-full flex items-center justify-center mb-4">
             <svg
-              className="mx-auto h-12 w-12 text-gray-400"
+                className="w-12 h-12 text-[#A259FF]"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
             >
               <path
                 strokeLinecap="round"
@@ -145,26 +123,33 @@ export default function BookingsPage() {
                 d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
               />
             </svg>
-            <h3 className="mt-2 text-sm font-medium text-gray-900">No bookings</h3>
-            <p className="mt-1 text-sm text-gray-500">
+            </div>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No bookings yet</h3>
+            <p className="text-gray-600 mb-6">
               Get started by creating a new event type and sharing it with others.
             </p>
+            <Button
+              onClick={() => window.location.href = '/dashboard/event-types'}
+              className="btn btn-primary"
+            >
+              Create Event Type
+            </Button>
           </div>
         ) : (
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-gray-200/50">
+              <thead className="bg-white/50">
               <tr>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
                   Event Type
                 </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
                   Booker
                 </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
                     Date & Time
                 </th>
-                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
                   Status
                 </th>
                   <th scope="col" className="relative px-6 py-3">
@@ -172,19 +157,19 @@ export default function BookingsPage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white/30 divide-y divide-gray-200/50">
                 {bookings.map((booking) => (
-                  <tr key={booking.id} className="hover:bg-gray-50">
+                  <tr key={booking.id} className="hover:bg-white/50 transition-colors duration-150">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900">
-                        {booking.event_type_id || 'N/A'}
+                        {`${booking.event_type.type === 'one_on_one' ? '1v1' : 'Group'} / ${booking.event_type.location === 'offline' ? 'Offline' : 'Google Meeting'}`}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <div className="flex-shrink-0 h-10 w-10">
-                          <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center">
-                            <span className="text-sm font-medium text-gray-500">
+                          <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#A259FF]/20 to-[#F266C1]/20 flex items-center justify-center shadow-sm">
+                            <span className="text-sm font-medium text-[#A259FF]">
                               {booking.booker_name.charAt(0).toUpperCase()}
                             </span>
                           </div>
@@ -201,7 +186,12 @@ export default function BookingsPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900">
-                        {new Date(booking.selected_date).toLocaleDateString()}
+                        {new Date(booking.selected_date).toLocaleDateString('en-US', {
+                          weekday: 'long',
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric'
+                        })}
                       </div>
                       <div className="text-sm text-gray-500">
                         {formatTime(booking.selected_time)}
@@ -209,7 +199,7 @@ export default function BookingsPage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={cn(
-                        "px-2 inline-flex text-xs leading-5 font-semibold rounded-full",
+                        "px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full",
                         booking.status === 'confirmed' 
                           ? 'bg-green-100 text-green-800'
                           : 'bg-yellow-100 text-yellow-800'
@@ -220,14 +210,13 @@ export default function BookingsPage() {
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                       <button
                         onClick={() => handleDelete(booking.id)}
-                        className="text-red-600 hover:text-red-900 inline-flex items-center"
+                        className="text-red-600 hover:text-red-900 inline-flex items-center transition-colors duration-150"
                       >
                         <svg
-                          className="h-4 w-4 mr-1"
+                          className="w-4 h-4 mr-1"
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
-                          xmlns="http://www.w3.org/2000/svg"
                       >
                           <path
                             strokeLinecap="round"
