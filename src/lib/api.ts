@@ -296,6 +296,12 @@ export const bookingApi = {
     return response.data;
   },
 
+  getForRating: async (bookingId: string): Promise<ApiResponse<{ booking: Booking; has_rating: boolean }>> => {
+    console.log('API Request:', { url: `/bookings/${bookingId}/rating`, method: 'GET' });
+    const response = await api.get(`/bookings/${bookingId}/rating`);
+    return response.data;
+  },
+
   create: async (data: CreateBookingRequest): Promise<ApiResponse<Booking>> => {
     console.log('API Request:', { url: '/bookings', method: 'POST', data });
     const response = await api.post('/bookings', data);

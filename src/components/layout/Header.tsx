@@ -72,7 +72,7 @@ export default function Header() {
                   user?.name?.charAt(0).toUpperCase()
                 )}
               </div>
-              <span className="ml-2 text-sm font-medium text-gray-700">{user?.name}</span>
+              {/* <span className="ml-2 text-sm font-medium text-gray-700">{user?.name}</span> */}
             </div>
             <button
               onClick={logout}
