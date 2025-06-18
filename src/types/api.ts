@@ -78,6 +78,8 @@ export interface Booking {
   created_at: string;
   updated_at: string;
   event_type: EventType;
+  creator?: User;
+  meet_link?: string;
 }
 
 export interface LoginRequest {

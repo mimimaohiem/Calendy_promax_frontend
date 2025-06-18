@@ -1,68 +1,99 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { bookingApi, eventTypeApi } from '@/lib/api';
-import { Booking, EventType } from '@/types/api';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Loading, Button } from '@/components/common';
-import { formatDate, formatTime } from '@/utils/date';
-import { cn } from '@/utils/cn';
+import { useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { bookingApi, ratingApi } from '@/lib/api';
+import { Booking } from '@/types/api';
+import { Loading } from '@/components/common';
+import { Button } from '@/components/common';
 import Link from 'next/link';
+import { StarIcon } from '@heroicons/react/24/solid';
+import { StarIcon as StarOutlineIcon } from '@heroicons/react/24/outline';
 
-export default function BookingDetailPage({ params }: { params: { id: string } }) {
+interface Rating {
+  id: number;
+  booking_id: number;
+  host_id: number;
+  booker_id: number;
+  rating: number;
+  comment?: string;
+  created_at: string;
+  booker: {
+    id: number;
+    name: string;
+    email: string;
+  };
+}
+
+export default function BookingDetailsPage() {
+  const params = useParams();
   const router = useRouter();
   const [booking, setBooking] = useState<Booking | null>(null);
-  const [eventType, setEventType] = useState<EventType | null>(null);
+  const [rating, setRating] = useState<Rating | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isUpdating, setIsUpdating] = useState(false);
   const [error, setError] = useState('');
-
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
   useEffect(() => {
-    loadBooking();
-  }, [params.id]);
+    loadBookingDetails();
+  }, []);
 
-  const loadBooking = async () => {
+  const loadBookingDetails = async () => {
     try {
-      const bRes = await bookingApi.getOne(Number(params.id));
-      if (bRes.status === 'success' && bRes.data) {
-        const booking = bRes.data;
-        setBooking(booking);
+      setIsLoading(true);
+      const [bookingRes, ratingRes] = await Promise.all([
+        bookingApi.getOne(parseInt(params.id as string)),
+        ratingApi.getHostRatings(params.id as string)
+      ]);
 
-        const etRes = await eventTypeApi.getOne(booking.event_type_id);
-        if (etRes.status === 'success' && etRes.data) {
-          setEventType(etRes.data);
-        } else {
-          console.error('Failed to load event type:', etRes.message);
-        }
+      if (bookingRes.status === 'success' && bookingRes.data) {
+        setBooking(bookingRes.data);
       } else {
-        console.error('Failed to load booking:', bRes.message);
+        setError('Failed to load booking details');
       }
-    } catch (error) {
-      console.error('Failed to load booking:', error);
+
+      if (ratingRes.status === 'success' && ratingRes.data) {
+        // Find the rating for this specific booking
+        const bookingRating = ratingRes.data.ratings?.find((r: any) => r.booking_id === parseInt(params.id as string));
+        if (bookingRating) {
+          setRating(bookingRating);
+        }
+      }
+    } catch (error: any) {
+      console.error('Error loading booking details:', error);
+      const errorMessage = error.response?.data?.message || 'Failed to load booking details';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleStatusUpdate = async (newStatus: 'confirmed' | 'cancelled' | 'rescheduled' ) => {
-    if (!booking) return;
-
-    setIsUpdating(true);
-    setError('');
+  const handleDelete = async () => {
+    if (!booking || !confirm('Are you sure you want to delete this booking?')) return;
 
     try {
-      const response = await bookingApi.update(booking.id, { status: newStatus });
-      if (response.status === 'success' && response.data) {
-        setBooking(response.data);
-      } else {
-        setError(response.message || 'Failed to update booking status');
-      }
+      await bookingApi.delete(booking.id);
+      router.push('/dashboard/bookings');
     } catch (error) {
-      console.error('Failed to update booking:', error);
-      setError('An error occurred while updating the booking');
-    } finally {
-      setIsUpdating(false);
+      console.error('Failed to delete booking:', error);
+      setError('Failed to delete booking');
     }
+  };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+  };
+
+  const formatTime = (timeString: string) => {
+    return new Date(`2000-01-01T${timeString}`).toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    });
   };
 
   if (isLoading) {
@@ -73,200 +104,236 @@ export default function BookingDetailPage({ params }: { params: { id: string } }
     );
   }
 
+  if (error) {
+    return (
+      <div className="text-center py-8">
+        <div className="text-red-500 text-xl mb-4">{error}</div>
+        <Button
+          onClick={() => router.push('/dashboard/bookings')}
+          className="btn btn-primary"
+        >
+          Back to Bookings
+        </Button>
+      </div>
+    );
+  }
+
   if (!booking) {
     return (
-      <div className="max-w-xl mx-auto py-10">
-        <Card>
-          <CardContent className="py-12">
-            <div className="text-center">
-              <svg
-                className="mx-auto h-12 w-12 text-gray-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-              <h3 className="mt-2 text-sm font-medium text-gray-900">Booking not found</h3>
-              <p className="mt-1 text-sm text-gray-500">
-                The booking you're looking for doesn't exist or has been removed.
-              </p>
-              <div className="mt-6">
-                <Button
-                  onClick={() => router.push('/dashboard/bookings')}
-                  className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                  Back to Bookings
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="text-center py-8">
+        <div className="text-gray-500 text-xl mb-4">Booking not found</div>
+        <Button
+          onClick={() => router.push('/dashboard/bookings')}
+          className="btn btn-primary"
+        >
+          Back to Bookings
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto py-10">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Booking Details</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          View and manage booking information
-        </p>
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="flex items-center space-x-4">
+            <Button
+              onClick={() => router.push('/dashboard/bookings')}
+              className="btn btn-primary"
+            >
+              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+              Back
+            </Button>
+            <h1 className="text-3xl font-bold text-white">Booking Details</h1>
+          </div>
+          <p className="mt-2 text-base text-white">
+            View detailed information about this booking
+          </p>
+        </div>
+        <div className="flex space-x-3">
+          <Button
+            onClick={handleDelete}
+            className="btn btn-secondary text-black"
+          >
+            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            Delete Booking
+          </Button>
+        </div>
       </div>
 
-      {error && (
-        <div className="mb-6 rounded-md bg-red-50 p-4">
-          <div className="flex">
-            <div className="flex-shrink-0">
-              <svg
-                className="h-5 w-5 text-red-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Booking Information */}
+        <div className="space-y-6">
+          {/* Event Type Info */}
+          <div className="main-glass shadow-sm rounded-lg border border-gray-100 p-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Event Information</h2>
+            <div className="space-y-4">
+              {booking.event_type?.banner && (
+                <img
+                  src={`${apiUrl}/assets/uploads/event-types/${booking.event_type.banner}`}
+                  alt={booking.event_type.name}
+                  className="w-full h-48 object-cover rounded-lg"
                 />
-              </svg>
+              )}
+              <div>
+                <h3 className="text-lg font-medium text-gray-900">
+                  {booking.event_type?.title || booking.event_type?.name || 'Unknown Event'}
+                </h3>
+                {booking.event_type?.description && (
+                  <p className="text-gray-600 mt-1">{booking.event_type.description}</p>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-gray-500">Type:</span>
+                  <span className="ml-2 font-medium">
+                    {booking.event_type?.type === 'one_on_one' ? 'One-on-One' : 'Group'}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-500">Duration:</span>
+                  <span className="ml-2 font-medium">{booking.event_type?.duration} minutes</span>
+                </div>
+                <div>
+                  <span className="text-gray-500">Location:</span>
+                  <span className="ml-2 font-medium">
+                    {booking.event_type?.location === 'google_meet' ? 'Google Meet' : 'Offline'}
+                  </span>
+                </div>
+                {booking.event_type?.location_details && (
+                  <div className="col-span-2">
+                    <span className="text-gray-500">Location Details:</span>
+                    <span className="ml-2 font-medium">{booking.event_type.location_details}</span>
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="ml-3">
-              <h3 className="text-sm font-medium text-red-800">{error}</h3>
+          </div>
+
+          {/* Booker Information */}
+          <div className="main-glass shadow-sm rounded-lg border border-gray-100 p-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Booker Information</h2>
+            <div className="flex items-center space-x-4">
+              <div className="flex-shrink-0">
+                <div className="h-16 w-16 rounded-full bg-gradient-to-br from-[#A259FF] to-[#F266C1] flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                  {booking.booker_name.charAt(0).toUpperCase()}
+                </div>
+              </div>
+              <div>
+                <h3 className="text-lg font-medium text-gray-900">{booking.booker_name}</h3>
+                <p className="text-gray-600">{booking.booker_email}</p>
+              </div>
             </div>
           </div>
         </div>
-      )}
 
-      <div className="grid gap-6">
-      <Card>
-        <CardHeader>
-            <CardTitle>{eventType?.name}</CardTitle>
-          <CardDescription>
-              {formatDate(new Date(booking.selected_date))} at {formatTime(booking.selected_time)}
-          </CardDescription>
-        </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <h3 className="text-sm font-medium text-gray-500">Booker</h3>
-                <p className="mt-1 text-sm text-gray-900">{booking.booker_name}</p>
-                <p className="text-sm text-gray-500">{booking.booker_email}</p>
+        {/* Booking Details & Rating */}
+        <div className="space-y-6">
+          {/* Booking Details */}
+          <div className="main-glass shadow-sm rounded-lg border border-gray-100 p-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Booking Details</h2>
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Date:</span>
+                <span className="font-medium">{formatDate(booking.selected_date)}</span>
               </div>
-              <div>
-                <h3 className="text-sm font-medium text-gray-500">Status</h3>
-                <p className="mt-1">
-                  <span
-                    className={cn(
-                      'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
-                      {
-                        'bg-green-100 text-green-800': booking.status === 'confirmed',
-                        'bg-red-100 text-red-800': booking.status === 'cancelled',
-                        'bg-yellow-100 text-yellow-800': booking.status === 'rescheduled',
-                        'bg-blue-100 text-blue-800': booking.status === 'completed',
-                      }
-                    )}
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Time:</span>
+                <span className="font-medium">{formatTime(booking.selected_time)}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Status:</span>
+                <span className={`px-3 py-1 rounded-full text-sm font-medium ${
+                  booking.status === 'confirmed' ? 'bg-green-100 text-green-800' :
+                  booking.status === 'completed' ? 'bg-blue-100 text-blue-800' :
+                  booking.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                  'bg-yellow-100 text-yellow-800'
+                }`}>
+                  {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+                </span>
+              </div>
+              {booking.meet_link && (
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-500">Meeting Link:</span>
+                  <a
+                    href={booking.meet_link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-blue-600 hover:text-blue-800 font-medium"
                   >
-                    {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
-                  </span>
-                </p>
+                    Join Meeting
+                  </a>
+                </div>
+              )}
+              <div className="flex justify-between items-center">
+                <span className="text-gray-500">Created:</span>
+                <span className="font-medium">
+                  {new Date(booking.created_at).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
+                </span>
               </div>
             </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <h3 className="text-sm font-medium text-gray-500">Location</h3>
-                <p className="mt-1 text-sm text-gray-900">
-                  {eventType?.location === 'google_meet' ? 'Google Meet' : eventType?.location_details}
-                </p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-gray-500">Duration</h3>
-                <p className="mt-1 text-sm text-gray-900">{eventType?.duration} minutes</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <h3 className="text-sm font-medium text-gray-500">Date</h3>
-                <p className="mt-1 text-sm text-gray-900">
-                  {formatDate(new Date(booking.selected_date))}
-                </p>
-              </div>
-              <div>
-                <h3 className="text-sm font-medium text-gray-500">Time</h3>
-                <p className="mt-1 text-sm text-gray-900">{formatTime(booking.selected_time)}</p>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-gray-200">
-              <Link
-                href={`/dashboard/event-types/${eventType?.id}`}
-                className="text-sm text-blue-600 hover:text-blue-500"
-              >
-                View Event Type Details →
-            </Link>
           </div>
-        </CardContent>
-      </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Actions</CardTitle>
-            <CardDescription>
-              Update the status of this booking
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-4">
-              {booking.status !== 'confirmed' && (
-                <Button
-                  onClick={() => handleStatusUpdate('confirmed')}
-                  isLoading={isUpdating}
-                  className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
-                >
-                  Confirm Booking
-                </Button>
-              )}
-              {booking.status !== 'cancelled' && (
-                <Button
-                  onClick={() => handleStatusUpdate('cancelled')}
-                  isLoading={isUpdating}
-                  className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-                >
-                  Cancel Booking
-                </Button>
-              )}
-              {booking.status !== 'rescheduled' && (
-                <Button
-                  onClick={() => handleStatusUpdate('rescheduled')}
-                  isLoading={isUpdating}
-                  className="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-yellow-600 hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500"
-                >
-                  Reschedule
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="mt-6 flex justify-end">
-        <Button
-          onClick={() => router.push('/dashboard/bookings')}
-          className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-        >
-          Back to Bookings
-        </Button>
+          {/* Rating Information */}
+          <div className="main-glass shadow-sm rounded-lg border border-gray-100 p-6">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Rating & Feedback</h2>
+            {rating ? (
+              <div className="space-y-4">
+                <div className="flex items-center space-x-2">
+                  <div className="flex items-center">
+                    {[...Array(5)].map((_, i) => (
+                      <span key={i}>
+                        {i < rating.rating ? (
+                          <StarIcon className="h-6 w-6 text-yellow-400" />
+                        ) : (
+                          <StarOutlineIcon className="h-6 w-6 text-gray-300" />
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="text-lg font-semibold text-gray-900">
+                    {rating.rating}/5
+                  </span>
+                </div>
+                {rating.comment && (
+                  <div>
+                    <p className="text-gray-600 italic">"{rating.comment}"</p>
+                  </div>
+                )}
+                <div className="text-sm text-gray-500">
+                  Rated on {new Date(rating.created_at).toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <div className="mx-auto h-12 w-12 text-gray-400 mb-4">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                  </svg>
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No Rating Yet</h3>
+                <p className="text-gray-500">
+                  This booking hasn't been rated yet.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

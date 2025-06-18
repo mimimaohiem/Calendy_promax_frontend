@@ -150,7 +150,11 @@ export default function EventTypesPage() {
                   <CardContent>
                     <div className="flex flex-col gap-4">
                       <p className="text-sm text-gray-700">
-                        {eventType.description || 'No description provided'}
+                        {eventType.description 
+                          ? eventType.description.substring(0, 100) + 
+                            (eventType.description.length > 100 ? '...' : '')
+                          : 'No description provided'
+                        }
                       </p>
                       <div className="flex items-center justify-between pt-2">
                         <Button

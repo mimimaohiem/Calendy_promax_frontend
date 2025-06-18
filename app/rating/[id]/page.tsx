@@ -1,19 +1,54 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { StarIcon } from '@heroicons/react/24/solid';
 import { StarIcon as StarOutlineIcon } from '@heroicons/react/24/outline';
 import { toast } from 'react-hot-toast';
-import { ratingApi } from '@/lib/api';
-import { ApiResponse } from '@/types/api';
+import { ratingApi, bookingApi } from '@/lib/api';
+import { ApiResponse, Booking } from '@/types/api';
+import { Loading } from '@/components/common';
 
 export default function RatingPage() {
     const params = useParams();
     const router = useRouter();
+    const [booking, setBooking] = useState<Booking | null>(null);
+    const [hasRating, setHasRating] = useState(false);
     const [rating, setRating] = useState(0);
     const [comment, setComment] = useState('');
+    const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [error, setError] = useState('');
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
+
+    useEffect(() => {
+        loadBookingDetails();
+    }, []);
+
+    const loadBookingDetails = async () => {
+        try {
+            setIsLoading(true);
+            const response = await bookingApi.getForRating(params.id as string);
+            
+            if (response.status === 'success' && response.data) {
+                setBooking(response.data.booking);
+                setHasRating(response.data.has_rating);
+                
+                if (response.data.has_rating) {
+                    toast.error('You have already rated this booking');
+                    router.push('/dashboard');
+                }
+            } else {
+                setError('Failed to load booking details');
+            }
+        } catch (error: any) {
+            console.error('Error loading booking details:', error);
+            const errorMessage = error.response?.data?.message || 'Failed to load booking details';
+            setError(errorMessage);
+        } finally {
+            setIsLoading(false);
+        }
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -40,56 +75,224 @@ export default function RatingPage() {
         }
     };
 
+    if (isLoading) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <Loading size="lg" />
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="text-center">
+                    <div className="text-red-500 text-xl mb-4">{error}</div>
+                    <button
+                        onClick={() => router.push('/dashboard')}
+                        className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
+                    >
+                        Back to Dashboard
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    if (!booking) {
+        return (
+            <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+                <div className="text-center">
+                    <div className="text-gray-500 text-xl mb-4">Booking not found</div>
+                    <button
+                        onClick={() => router.push('/dashboard')}
+                        className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
+                    >
+                        Back to Dashboard
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    const formatDate = (dateString: string) => {
+        return new Date(dateString).toLocaleDateString('en-US', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+    };
+
+    const formatTime = (timeString: string) => {
+        return new Date(`2000-01-01T${timeString}`).toLocaleTimeString('en-US', {
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true
+        });
+    };
+
     return (
         <div className="min-h-screen bg-gray-50 py-12">
-            <div className="max-w-md mx-auto bg-white rounded-lg shadow-sm p-8">
-                <h1 className="text-2xl font-semibold text-gray-900 mb-6 text-center">
-                    Rate Your Experience
-                </h1>
+            <div className="max-w-2xl mx-auto px-4">
+                {/* Booking Details Card */}
+                <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
+                    <h1 className="text-2xl font-semibold text-gray-900 mb-6 text-center">
+                        Rate Your Experience
+                    </h1>
 
-                <form onSubmit={handleSubmit} className="space-y-6">
-                    {/* Rating Stars */}
-                    <div className="flex justify-center space-x-1">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                            <button
-                                key={star}
-                                type="button"
-                                onClick={() => setRating(star)}
-                                className="focus:outline-none"
-                            >
-                                {star <= rating ? (
-                                    <StarIcon className="h-8 w-8 text-yellow-400" />
-                                ) : (
-                                    <StarOutlineIcon className="h-8 w-8 text-gray-300" />
+                    {/* Event Type Info */}
+                    <div className="mb-6 p-4 bg-gray-50 rounded-lg">
+                        <div className="flex items-start space-x-4">
+                            {booking.event_type.banner && (
+                                <img
+                                    src={`${apiUrl}/assets/uploads/event-types/${booking.event_type.banner}`} 
+                                    alt={booking.event_type.name}
+                                    className="w-16 h-16 rounded-lg object-cover"
+                                />
+                            )}
+                            <div className="flex-1">
+                                <h3 className="text-lg font-semibold text-gray-900">
+                                    {booking.event_type.title || booking.event_type.name}
+                                </h3>
+                                {booking.event_type.description && (
+                                    <p className="text-gray-600 mt-1">{booking.event_type.description}</p>
                                 )}
-                            </button>
-                        ))}
+                                <div className="flex items-center space-x-4 mt-2 text-sm text-gray-500">
+                                    <span>Duration: {booking.event_type.duration} minutes</span>
+                                    <span>Location: {booking.event_type.location === 'google_meet' ? 'Google Meet' : 'Offline'}</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    {/* Comment */}
-                    <div>
-                        <label htmlFor="comment" className="block text-sm font-medium text-gray-700 mb-2">
-                            Your Feedback (Optional)
-                        </label>
-                        <textarea
-                            id="comment"
-                            rows={4}
-                            value={comment}
-                            onChange={(e) => setComment(e.target.value)}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
-                            placeholder="Share your experience..."
-                        />
+                    {/* Host Info */}
+                    <div className="mb-6 p-4 bg-blue-50 rounded-lg">
+                        <h4 className="font-medium text-gray-900 mb-3">Host Information</h4>
+                        <div className="flex items-center space-x-3">
+                            {booking.creator?.avatar ? (
+                                <img
+                                src={`${apiUrl}/assets/uploads/users/avatars/${booking.creator?.avatar}`} 
+                                    alt={booking.creator.name}
+                                    className="w-12 h-12 rounded-full object-cover"
+                                />
+                            ) : (
+                                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-semibold">
+                                    {booking.creator?.name?.charAt(0).toUpperCase() || 'H'}
+                                </div>
+                            )}
+                            <div>
+                                <p className="font-medium text-gray-900">{booking.creator?.name || 'Unknown Host'}</p>
+                                {booking.creator?.jobs && (
+                                    <p className="text-sm text-gray-600">{booking.creator.jobs}</p>
+                                )}
+                            </div>
+                        </div>
                     </div>
 
-                    {/* Submit Button */}
-                    <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {isSubmitting ? 'Submitting...' : 'Submit Rating'}
-                    </button>
-                </form>
+                    {/* Booking Details */}
+                    <div className="mb-6 p-4 bg-green-50 rounded-lg">
+                        <h4 className="font-medium text-gray-900 mb-3">Booking Details</h4>
+                        <div className="space-y-2 text-sm">
+                            <div className="flex justify-between">
+                                <span className="text-gray-600">Date:</span>
+                                <span className="font-medium">{formatDate(booking.selected_date)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-gray-600">Time:</span>
+                                <span className="font-medium">{formatTime(booking.selected_time)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-gray-600">Status:</span>
+                                <span className={`font-medium capitalize ${
+                                    booking.status === 'completed' ? 'text-green-600' :
+                                    booking.status === 'cancelled' ? 'text-red-600' :
+                                    'text-blue-600'
+                                }`}>
+                                    {booking.status}
+                                </span>
+                            </div>
+                            {booking.meet_link && (
+                                <div className="flex justify-between">
+                                    <span className="text-gray-600">Meeting Link:</span>
+                                    <a
+                                        href={booking.meet_link}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-medium text-blue-600 hover:text-blue-800"
+                                    >
+                                        Join Meeting
+                                    </a>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Rating Form */}
+                <div className="bg-white rounded-lg shadow-sm p-6">
+                    <form onSubmit={handleSubmit} className="space-y-6">
+                        {/* Rating Stars */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-3">
+                                How would you rate your experience?
+                            </label>
+                            <div className="flex justify-center space-x-1">
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                    <button
+                                        key={star}
+                                        type="button"
+                                        onClick={() => setRating(star)}
+                                        className="focus:outline-none transition-transform hover:scale-110"
+                                    >
+                                        {star <= rating ? (
+                                            <StarIcon className="h-10 w-10 text-yellow-400" />
+                                        ) : (
+                                            <StarOutlineIcon className="h-10 w-10 text-gray-300 hover:text-yellow-400" />
+                                        )}
+                                    </button>
+                                ))}
+                            </div>
+                            {rating > 0 && (
+                                <p className="text-center mt-2 text-sm text-gray-600">
+                                    {rating === 1 && 'Poor'}
+                                    {rating === 2 && 'Fair'}
+                                    {rating === 3 && 'Good'}
+                                    {rating === 4 && 'Very Good'}
+                                    {rating === 5 && 'Excellent'}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Comment */}
+                        <div>
+                            <label htmlFor="comment" className="block text-sm font-medium text-gray-700 mb-2">
+                                Your Feedback (Optional)
+                            </label>
+                            <textarea
+                                id="comment"
+                                rows={4}
+                                value={comment}
+                                onChange={(e) => setComment(e.target.value)}
+                                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Share your experience, suggestions, or any comments..."
+                                maxLength={1000}
+                            />
+                            <p className="text-xs text-gray-500 mt-1">
+                                {comment.length}/1000 characters
+                            </p>
+                        </div>
+
+                        {/* Submit Button */}
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        >
+                            {isSubmitting ? 'Submitting...' : 'Submit Rating'}
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     );
