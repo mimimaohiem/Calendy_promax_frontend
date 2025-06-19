@@ -270,9 +270,8 @@ export const eventTypeApi = {
     await api.delete(`/event-types/${id}`);
   },
 
-  updateAvailabilityRules: async (id: number, availabilityRules: EventType['availability_rules']): Promise<ApiResponse<EventType>> => {
-    console.log('API Request:', { url: `/event-types/${id}/availability-rules`, method: 'POST', data: { availability_rules: availabilityRules } });
-    const response = await api.post(`/event-types/${id}/availability-rules`, { availability_rules: availabilityRules });
+  updateAvailabilityRules: async (id: number, availabilityRules: any) => {
+    const response = await api.post(`/event-types/${id}/availability-rules`, availabilityRules);
     return response.data;
   },
 };

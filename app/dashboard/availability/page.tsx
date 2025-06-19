@@ -126,53 +126,42 @@ export default function AvailabilityPage() {
   }, [notification.show]);
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      loadEvents();
-    }
+    loadAvailability();
+    loadEvents();
   }, []);
 
+  const loadAvailability = async () => {
+    setLoading(true);
+    try {
+      const response = await availabilityApi.get();
+      if (response.status === 'success' && response.data) {
+        setAvailability({
+          weekly: response.data.weekly,
+          date_specific: response.data.date_specific,
+          holidays: response.data.holidays,
+          timezone: response.data.timezone
+        });
+      }
+    } catch (error) {
+      console.error('Failed to load availability:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Lấy danh sách event types để truyền vào EventActivationPopup
   const loadEvents = async () => {
     try {
       const response = await eventTypeApi.getAll();
       if (response.status === 'success' && response.data) {
-        // Set events for popup
-        setEvents(response.data.map(event => ({
+        setEvents(response.data.map((event: any) => ({
           id: event.id,
           name: event.name,
           isActive: event.status
         })));
-
-        // Use the first event's availability rules as the default
-        if (response.data.length > 0) {
-          const firstEvent = response.data[0];
-          const transformedData: Availability = {
-            weekly: daysOfWeek.map(day => {
-              const existingDay = firstEvent.availability_rules.weekly.find(d => d.day === day.value);
-              return existingDay || {
-                day: day.value,
-                available: false,
-                ranges: []
-              };
-            }),
-            date_specific: firstEvent.availability_rules.date_specific.map(ds => ({
-              date: ds.date,
-              available: ds.available,
-              ranges: ds.ranges || []
-            })),
-            holidays: firstEvent.availability_rules.holidays.map(h => ({
-              date: h.date,
-              name: h.name || 'Holiday'
-            })),
-            timezone: firstEvent.availability_rules.timezone
-          };
-          setAvailability(transformedData);
-        }
       }
     } catch (error) {
       console.error('Failed to load events:', error);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -249,9 +238,27 @@ export default function AvailabilityPage() {
       }
 
       setLoading(true);
-      
+
+      // Chuẩn hóa dữ liệu trước khi gửi lên
+      const normalizeWeekly = (weekly: any[]) =>
+        weekly.map(d => ({
+          day: typeof d.day === "string" ? parseInt(d.day, 10) : d.day,
+          available: typeof d.available === "string" ? d.available === "true" : !!d.available,
+          ranges: typeof d.ranges === "string" ? JSON.parse(d.ranges) : d.ranges
+        }));
+      const normalizedAvailability = {
+        ...availability,
+        weekly: normalizeWeekly(availability.weekly),
+        date_specific: (availability.date_specific || []).map(ds => ({
+          ...ds,
+          available: typeof ds.available === "string" ? ds.available === "true" : !!ds.available,
+          ranges: typeof ds.ranges === "string" ? JSON.parse(ds.ranges) : ds.ranges
+        })),
+        holidays: availability.holidays || []
+      };
+
       // First, save the availability
-      const response = await availabilityApi.update(availability);
+      const response = await availabilityApi.update(normalizedAvailability);
       if (response.status === 'success') {
         // Get the latest availability data from API
         const latestAvailabilityResponse = await availabilityApi.get();
@@ -424,18 +431,27 @@ export default function AvailabilityPage() {
         isActive: selectedEventIds.includes(event.id)
       }));
 
-      // Transform availability data to match the API format
-      const availabilityRules = {
-        weekly: availability.weekly,
-        date_specific: availability.date_specific,
-        holidays: availability.holidays,
+      // Convert về legacy format (string fields)
+      const toLegacyFormat = (availability: any) => ({
+        weekly: availability.weekly.map((d: any) => ({
+          day: String(d.day),
+          available: d.available ? "true" : "false",
+          ranges: JSON.stringify(d.ranges)
+        })),
+        date_specific: (availability.date_specific || []).map((ds: any) => ({
+          ...ds,
+          available: ds.available ? "true" : "false",
+          ranges: JSON.stringify(ds.ranges)
+        })),
+        holidays: availability.holidays || [],
         timezone: availability.timezone
-      };
+      });
+      const legacyAvailability = toLegacyFormat(availability);
 
       // Update availability rules only for selected events
       await Promise.all(
         selectedEventIds.map(eventId =>
-          eventTypeApi.updateAvailabilityRules(eventId, availabilityRules)
+          eventTypeApi.updateAvailabilityRules(eventId, legacyAvailability)
         )
       );
 
