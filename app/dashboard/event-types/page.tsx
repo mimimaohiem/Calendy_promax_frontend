@@ -37,15 +37,15 @@ export default function EventTypesPage() {
         }
         
         const types = res.data.filter((et) => et.creator_id === user.id);
-        console.log('Filtered Libink:', types);
+        console.log('Filtered Liblink:', types);
         setEventTypes(types);
       } else {
-        console.error('Failed to load Libink:', res.message);
-        setError(res.message || 'Failed to load Libink');
+        console.error('Failed to load Liblink:', res.message);
+        setError(res.message || 'Failed to load Liblink');
       }
     } catch (error) {
-      console.error('Failed to load Libink:', error);
-      setError('An error occurred while loading Libink');
+      console.error('Failed to load Liblink:', error);
+      setError('An error occurred while loading Liblink');
     } finally {
       setIsLoading(false);
     }
@@ -72,7 +72,7 @@ export default function EventTypesPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-white">Libink</h1>
+          <h1 className="text-3xl font-bold text-white">Liblink</h1>
           <p className="mt-2 text-base text-white">
             Create and manage your booking links
           </p>
@@ -84,7 +84,7 @@ export default function EventTypesPage() {
           <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
           </svg>
-          Create New Libink
+          Create New Liblink
         </Button>
       </div>
 
@@ -105,13 +105,13 @@ export default function EventTypesPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                 </svg>
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No Libink yet</h3>
-              <p className="text-gray-600 mb-6">Create your first Libink to start accepting bookings</p>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No Liblink yet</h3>
+              <p className="text-gray-600 mb-6">Create your first Liblink to start accepting bookings</p>
               <Button 
                 onClick={handleCreateClick}
                 className="btn btn-primary"
               >
-                Create New Libink
+                Create New Liblink
               </Button>
             </div>
           ) : (
