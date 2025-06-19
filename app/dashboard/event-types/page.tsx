@@ -84,7 +84,7 @@ export default function EventTypesPage() {
           <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
           </svg>
-          Create New Liblink
+          Create Liblink
         </Button>
       </div>
 
@@ -111,7 +111,7 @@ export default function EventTypesPage() {
                 onClick={handleCreateClick}
                 className="btn btn-primary"
               >
-                Create New Liblink
+                Create Liblink
               </Button>
             </div>
           ) : (

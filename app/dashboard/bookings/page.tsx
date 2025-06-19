@@ -133,7 +133,7 @@ export default function BookingsPage() {
               onClick={() => window.location.href = '/dashboard/event-types'}
               className="btn btn-primary"
             >
-              Create Event Type
+              Create Event
             </Button>
           </div>
         ) : (

@@ -329,10 +329,10 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
           });
           router.push('/dashboard/event-types');
         } else {
-          console.error('Failed to create event type:', created.message);
+          console.error('Failed to Create Event:', created.message);
           setNotification({
             show: true,
-            message: created.message || 'Failed to create event type',
+            message: created.message || 'Failed to Create Event',
             type: 'error'
           });
           if (created.message?.includes('Google account')) {

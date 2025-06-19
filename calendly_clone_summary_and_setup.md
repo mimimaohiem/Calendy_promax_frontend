@@ -74,8 +74,8 @@ The following core features have been implemented and tested with mock data:
 
 *   **Register a Creator:** Navigate to `/auth/register` (or a link from the homepage if implemented) to create a new creator account. For testing, you can also use the pre-populated user `tien.nguyen@example.com` (password: `password123`) from `mock_data/users.json`.
 *   **Login:** Use the login page.
-*   **Dashboard:** After login (mocked for `user_1_uuid`), you should be redirected to the dashboard (`/dashboard`) where you can see and create event types.
-*   **Create Event Type:** Click "+ Create New Event Type". Fill in the details and availability.
+*   **Dashboard:** After login (mocked for `user_1_uuid`), you should be redirected to the dashboard (`/dashboard`) where you can see and Create Events.
+*   **Create Event:** Click "+ Create New Event Type". Fill in the details and availability.
 *   **Share Link:** From the dashboard, copy the shareable link for an event type.
 *   **Book an Event:** Open the shareable link in a new browser window (or incognito mode to simulate a different user). Select a date and time, fill in your details, and confirm the booking.
 *   **Check Mock Data:** You can inspect the JSON files in the `mock_data` directory to see how user registrations, event types, and bookings are stored and updated.
