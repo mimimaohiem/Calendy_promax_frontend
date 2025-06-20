@@ -11,7 +11,9 @@ const publicPaths = [
   '/auth/google/callback',
   '/api/auth/google',
   '/api/auth/google/callback',
-  '/rating'
+  '/rating',
+  '/terms-of-service',
+  '/privacy-policy'
 ];
 
 export function middleware(request: NextRequest) {
