@@ -162,12 +162,28 @@ export default function RatingPage() {
                                     <span>Duration: {booking.event_type.duration} minutes</span>
                                     {booking.event_type.location === 'google_meet' ? (
                                         booking.meet_link ? (
-                                            <span>Meeting Link: {booking.meet_link}</span>
+                                            <div className="flex flex-col space-y-1 mt-2">
+                                                <span className="text-gray-600">Meeting:</span>
+                                                <a
+                                                    // href={booking.meet_link}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="font-medium text-blue-600 hover:text-blue-800 break-all"
+                                                >
+                                                    Google meeting
+                                                </a>
+                                            </div>
                                         ) : booking.event_type.location_details ? (
-                                            <span>Meeting Info: {booking.event_type.location_details}</span>
+                                            <div className="flex flex-col space-y-1 mt-2">
+                                                <span className="text-gray-600">Meeting Info:</span>
+                                                <span className="font-medium break-all">{booking.event_type.location_details}</span>
+                                            </div>
                                         ) : null
                                     ) : booking.event_type.location_details ? (
-                                        <span>Location: {booking.event_type.location_details}</span>
+                                        <div className="flex flex-col space-y-1 mt-2">
+                                            <span className="text-gray-600">Location:</span>
+                                            <span className="font-medium break-all">{booking.event_type.location_details}</span>
+                                        </div>
                                     ) : null}
                                 </div>
                             </div>
