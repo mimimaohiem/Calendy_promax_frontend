@@ -81,8 +81,8 @@ export default function BookingsPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-white">Bookings</h1>
-          <p className="mt-2 text-base text-white">
+          <h1 className="text-3xl font-bold text-black">Bookings</h1>
+          <p className="mt-2 text-base text-black">
             Manage and view all your bookings
           </p>
         </div>
@@ -110,9 +110,9 @@ export default function BookingsPage() {
       <div className="main-glass rounded-xl shadow-sm border border-gray-200/50 overflow-hidden">
         {bookings.length === 0 ? (
           <div className="text-center py-12">
-            <div className="mx-auto w-24 h-24 bg-gradient-to-br from-[#A259FF]/20 to-[#F266C1]/20 rounded-full flex items-center justify-center mb-4">
+            <div className="mx-auto w-24 h-24 bg-gradient-to-br from-[#669999]/20 to-[#F266C1]/20 rounded-full flex items-center justify-center mb-4">
             <svg
-                className="w-12 h-12 text-[#A259FF]"
+                className="w-12 h-12 text-[#669999]"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -173,8 +173,8 @@ export default function BookingsPage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <div className="flex-shrink-0 h-10 w-10">
-                          <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#A259FF]/20 to-[#F266C1]/20 flex items-center justify-center shadow-sm">
-                            <span className="text-sm font-medium text-[#A259FF]">
+                          <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#669999]/20 to-[#F266C1]/20 flex items-center justify-center shadow-sm">
+                            <span className="text-sm font-medium text-[#669999]">
                               {booking.booker_name.charAt(0).toUpperCase()}
                             </span>
                           </div>

@@ -159,7 +159,7 @@
 
 //   return (
 //     <form onSubmit={handleSubmit} className="space-y-6 bg-white p-8 rounded-lg shadow-md w-full max-w-2xl mx-auto">
-//       <h2 className="text-2xl font-bold text-center text-gray-800">Create New Event Type</h2>
+//       <h2 className="text-2xl font-bold text-center text-gray-800">Create Activitive</h2>
       
 //       {error && <p className="text-red-500 text-sm text-center bg-red-100 p-3 rounded-md">{error}</p>}
 //       {successMessage && <p className="text-green-500 text-sm text-center bg-green-100 p-3 rounded-md">{successMessage}</p>}

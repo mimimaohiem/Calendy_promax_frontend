@@ -45,7 +45,7 @@ The application will be available at `http://localhost:3000`
 
 - User Authentication (Register/Login)
 - Event Type Management
-  - Create, edit, and delete event types
+  - Create, edit, and delete Activitives
   - Set duration and availability
   - Customize booking page
 - Booking System

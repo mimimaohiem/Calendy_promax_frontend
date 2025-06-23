@@ -13,7 +13,7 @@ export function Loading({ size = 'md', className, fullscreen = false }: LoadingP
     lg: 'h-12 w-12',
   };
 
-  const spinnerColor = 'border-[#A259FF] border-t-transparent';
+  const spinnerColor = 'border-[#669999] border-t-transparent';
 
   if (fullscreen) {
     return (

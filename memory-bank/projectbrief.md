@@ -6,7 +6,7 @@ A Calendly-like scheduling system built with Next.js, featuring a modern UI and 
 ## Core Requirements
 
 ### 1. User Roles
-- **Creators**: Users who set up their availability and event types
+- **Creators**: Users who set up their availability and Activitives
 - **Bookers**: Users who schedule meetings with creators
 
 ### 2. Key Features
@@ -40,7 +40,7 @@ A Calendly-like scheduling system built with Next.js, featuring a modern UI and 
 5. Maintain clean, maintainable code structure
 
 ## Success Criteria
-1. Creators can successfully create and manage event types
+1. Creators can successfully create and manage Activitives
 2. Bookers can easily schedule meetings
 3. System handles availability and conflicts correctly
 4. UI is intuitive and responsive

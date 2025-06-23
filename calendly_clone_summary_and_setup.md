@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-This project is a Minimum Viable Product (MVP) of a Calendly-like system, built with Next.js for the frontend and using mock JSON data to simulate backend functionalities. The MVP allows users (creators) to register, define event types with their availability, and share booking links. Other users (bookers) can then use these links to view available slots and book meetings.
+This project is a Minimum Viable Product (MVP) of a Calendly-like system, built with Next.js for the frontend and using mock JSON data to simulate backend functionalities. The MVP allows users (creators) to register, define Activitives with their availability, and share booking links. Other users (bookers) can then use these links to view available slots and book meetings.
 
 ## 2. Implemented Features
 
@@ -15,13 +15,13 @@ The following core features have been implemented and tested with mock data:
 *   **Logout:** Clears simulated session data.
 
 ### 2.2. Event Type Creation and Management (for Creators)
-*   **Dashboard:** Displays a list of event types created by the logged-in creator (mocked as `user_1_uuid` / `nguyentienm` for demonstration).
-*   **Create New Event Type:**
+*   **Dashboard:** Displays a list of Activitives created by the logged-in creator (mocked as `user_1_uuid` / `nguyentienm` for demonstration).
+*   **Create Activitive:**
     *   UI to define Event Name, Duration, Location (text input), Description, and a unique Event Link slug.
     *   UI to define availability (days of the week and time ranges).
     *   Saves to `event_types.json` and creates a corresponding entry in `availabilities.json`.
 *   **Shareable Link:** The dashboard displays a shareable booking link for each event type (e.g., `http://localhost:3000/book/nguyentienm/30min-chat`). A "Copy Link" button is provided.
-*   **Edit Event Type:** (UI for editing existing event types is scaffolded but full edit functionality connecting to mock API update is a next step beyond current MVP scope).
+*   **Edit Event Type:** (UI for editing existing Activitives is scaffolded but full edit functionality connecting to mock API update is a next step beyond current MVP scope).
 
 ### 2.3. Booking a Schedule (for Bookers)
 *   **Public Booking Page:** Accessed via the shareable link (e.g., `/book/[username]/[eventSlug]`).
@@ -75,10 +75,10 @@ The following core features have been implemented and tested with mock data:
 *   **Register a Creator:** Navigate to `/auth/register` (or a link from the homepage if implemented) to create a new creator account. For testing, you can also use the pre-populated user `tien.nguyen@example.com` (password: `password123`) from `mock_data/users.json`.
 *   **Login:** Use the login page.
 *   **Dashboard:** After login (mocked for `user_1_uuid`), you should be redirected to the dashboard (`/dashboard`) where you can see and Create Events.
-*   **Create Event:** Click "+ Create New Event Type". Fill in the details and availability.
+*   **Create Event:** Click "+ Create Activitive". Fill in the details and availability.
 *   **Share Link:** From the dashboard, copy the shareable link for an event type.
 *   **Book an Event:** Open the shareable link in a new browser window (or incognito mode to simulate a different user). Select a date and time, fill in your details, and confirm the booking.
-*   **Check Mock Data:** You can inspect the JSON files in the `mock_data` directory to see how user registrations, event types, and bookings are stored and updated.
+*   **Check Mock Data:** You can inspect the JSON files in the `mock_data` directory to see how user registrations, Activitives, and bookings are stored and updated.
 
 ## 6. Notes on Mock Data and Future Migration to Laravel API
 

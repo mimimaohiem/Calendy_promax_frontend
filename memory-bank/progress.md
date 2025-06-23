@@ -45,7 +45,7 @@
 - [ ] User profile
 - [ ] Settings page
 
-### 4. Event Types
+### 4. Activitives
 - [ ] Event type creation
 - [ ] Event type listing
 - [ ] Event type editing
@@ -83,7 +83,7 @@
 - Common UI components created
 - Phase 1 (Project Setup): ✅ Complete
 - Phase 2 (Authentication): 🟡 In Progress
-- Phase 3 (Event Types): 🔴 Not Started
+- Phase 3 (Activitives): 🔴 Not Started
 - Phase 4 (Booking System): 🔴 Not Started
 
 ## Known Issues

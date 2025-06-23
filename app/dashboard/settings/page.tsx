@@ -45,12 +45,6 @@ export default function SettingsPage() {
         return;
       }
 
-      // Check file size (max 2MB)
-      if (file.size > 2 * 1024 * 1024) {
-        setError('Image size should be less than 2MB');
-        return;
-      }
-
       // Set avatar file directly
       setAvatar(file);
       // Create preview
@@ -177,8 +171,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold text-white">Settings</h1>
-        <p className="mt-2 text-base text-white">
+        <h1 className="text-3xl font-bold text-black">Settings</h1>
+        <p className="mt-2 text-base text-black">
           Manage your account settings and preferences
         </p>
       </div>
@@ -211,7 +205,7 @@ export default function SettingsPage() {
                     Profile Picture
                   </label>
                   <div className="flex items-center space-x-6">
-                    <div className="h-24 w-24 rounded-full overflow-hidden bg-[#7C3AED]/10 flex items-center justify-center text-[#7C3AED] font-medium text-xl">
+                    <div className="h-24 w-24 rounded-full overflow-hidden bg-[#00223E]/10 flex items-center justify-center text-[#00223E] font-medium text-xl">
                       {previewUrl ? (
                         <img
                           src={previewUrl}
@@ -242,9 +236,9 @@ export default function SettingsPage() {
                       >
                         Change Photo
                       </label>
-                      <p className="mt-2 text-sm text-gray-500">
-                        PNG. Max 2MB.
-                      </p>
+                      {/* <p className="mt-2 text-sm text-gray-500">
+                        PNG, JPEG, JPG.
+                      </p> */}
                     </div>
                   </div>
                 </div>

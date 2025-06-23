@@ -71,7 +71,7 @@ interface AuthContext {
 }
 ```
 
-### 2. Event Types
+### 2. Activitives
 ```typescript
 interface EventType {
   id: string;

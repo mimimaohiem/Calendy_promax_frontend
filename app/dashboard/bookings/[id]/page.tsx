@@ -147,9 +147,9 @@ export default function BookingDetailsPage() {
               </svg>
               Back
             </Button>
-            <h1 className="text-3xl font-bold text-white">Booking Details</h1>
+            <h1 className="text-3xl font-bold text-black">Booking Details</h1>
           </div>
-          <p className="mt-2 text-base text-white">
+          <p className="mt-2 text-base text-black">
             View detailed information about this booking
           </p>
         </div>
@@ -220,7 +220,7 @@ export default function BookingDetailsPage() {
             <h2 className="text-xl font-semibold text-gray-900 mb-4">Booker Information</h2>
             <div className="flex items-center space-x-4">
               <div className="flex-shrink-0">
-                <div className="h-16 w-16 rounded-full bg-gradient-to-br from-[#A259FF] to-[#F266C1] flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                <div className="h-16 w-16 rounded-full bg-gradient-to-br from-[#669999] to-[#00223E] flex items-center justify-center text-white font-bold text-xl shadow-lg">
                   {booking.booker_name.charAt(0).toUpperCase()}
                 </div>
               </div>
