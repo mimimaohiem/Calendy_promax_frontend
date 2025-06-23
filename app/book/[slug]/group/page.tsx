@@ -79,6 +79,7 @@ const Modal = ({ isOpen, onClose, title, message, type }: ModalProps) => {
           <Button
             variant={type === 'success' ? 'primary' : 'secondary'}
             onClick={onClose}
+            className='text-black'
           >
             Close
           </Button>
