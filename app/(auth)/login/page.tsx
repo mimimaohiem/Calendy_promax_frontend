@@ -96,13 +96,13 @@ export default function LoginPage() {
   return (
     <div 
       className="min-h-screen flex flex-col lg:flex-row bg-cover bg-center"
-      style={{ backgroundImage: "url('/images/background_web.jpg')" }}
+      style={{ backgroundImage: "url('/images/background_web_primary.jpg')" }}
     >
       {/* Remove Background layer for desktop - reveals dashboard background */}
       {/* <div aria-hidden="true" className="hidden lg:block absolute inset-0 -z-10 w-full h-full bg-cover bg-center" style={{backgroundImage: "url('/images/background_dashboard.png')"}} /> */}
 
       {/* Left Column (Desktop Only - Transparent background, content from previous image section) */}
-      <div className="hidden lg:flex w-1/2 flex-col items-center justify-center bg-transparent text-white p-12 relative z-10">
+      <div className="hidden lg:flex w-1/2 flex-col items-center justify-center bg-transparent text-black p-12 relative z-10">
         <h1 className="text-5xl font-bold mb-6">Liblot</h1>
         <p className="text-xl text-center max-w-md mb-8">
           Your all-in-one solution for managing appointments, events, and schedules with ease.
@@ -131,8 +131,8 @@ export default function LoginPage() {
 
       {/* Mobile Header - Visible only on small screens */}
       <div className="lg:hidden w-full text-center py-8 px-4 mt-8 relative z-10">
-        <h1 className="text-4xl font-bold text-white mb-4">Liblot</h1>
-        <p className="text-lg text-white max-w-md mx-auto">
+        <h1 className="text-4xl font-bold text-black mb-4">Liblot</h1>
+        <p className="text-lg text-black max-w-md mx-auto">
           Your all-in-one solution for managing appointments, events, and schedules with ease.
         </p>
       </div>
@@ -149,7 +149,7 @@ export default function LoginPage() {
             </p>
             <p className="mt-2 text-sm text-gray-600">
               Don't have an account?{' '}
-              <Link href="/register" className="font-medium text-[#7C3AED] hover:text-[#6D28D9]">
+              <Link href="/register" className="font-medium text-[#00223E] hover:text-[#6D28D9]">
                 Sign up now
               </Link>
             </p>

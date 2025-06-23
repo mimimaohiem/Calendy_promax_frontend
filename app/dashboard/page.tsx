@@ -80,8 +80,8 @@ export default function DashboardPage() {
           {/* Header */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
             <div>
-              <h1 className="text-3xl font-bold text-white">Dashboard</h1>
-              <p className="mt-2 text-base text-white">
+              <h1 className="text-3xl font-bold text-black">Dashboard</h1>
+              <p className="mt-2 text-base text-black">
                 Welcome back! Here's an overview of your scheduling activity.
               </p>
             </div>
@@ -92,7 +92,7 @@ export default function DashboardPage() {
               <svg className="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
               </svg>
-              Create New Event Type
+              Create Activitive
             </Link>
           </div>
 
@@ -110,7 +110,7 @@ export default function DashboardPage() {
                         className="h-20 w-20 rounded-full object-cover border-4 border-white/20 shadow-lg"
                       />
                     ) : (
-                      <div className="h-20 w-20 rounded-full bg-gradient-to-br from-[#A259FF] to-[#F266C1] flex items-center justify-center text-white font-bold text-2xl shadow-lg">
+                      <div className="h-20 w-20 rounded-full bg-gradient-to-br from-[#669999] to-[#00223E] flex items-center justify-center text-white font-bold text-2xl shadow-lg">
                         {user.name.charAt(0).toUpperCase()}
                       </div>
                     )}
@@ -174,18 +174,18 @@ export default function DashboardPage() {
 
           {/* Stats Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Event Types Card */}
+            {/* Activitives Card */}
             <div className="main-glass overflow-hidden shadow-sm rounded-lg border border-gray-100 hover:shadow-md transition-shadow duration-200">
               <div className="p-6">
                 <div className="flex items-center">
-                  <div className="flex-shrink-0 bg-gradient-to-br from-[#A259FF]/20 to-[#F266C1]/20 rounded-lg p-3">
-                    <svg className="h-6 w-6 text-[#A259FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <div className="flex-shrink-0 bg-gradient-to-br from-[#669999]/20 to-[#00223E]/20 rounded-lg p-3">
+                    <svg className="h-6 w-6 text-[#669999]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
                   </div>
                   <div className="ml-5 w-0 flex-1">
                     <dl>
-                      <dt className="text-sm font-medium text-gray-700 truncate">Event Types</dt>
+                      <dt className="text-sm font-medium text-gray-700 truncate">Activitives</dt>
                       <dd>
                         <div className="text-2xl font-semibold text-gray-900">{eventTypes.length}</div>
                       </dd>
@@ -195,8 +195,8 @@ export default function DashboardPage() {
               </div>
               <div className="bg-white/50 px-6 py-3">
                 <div className="text-sm">
-                  <Link href="/dashboard/event-types" className="font-medium text-[#A259FF] hover:text-[#F266C1] transition-colors duration-200">
-                    View all event types
+                  <Link href="/dashboard/event-types" className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200">
+                    View all Activitives
                   </Link>
                 </div>
               </div>
@@ -223,7 +223,7 @@ export default function DashboardPage() {
               </div>
               <div className="bg-white/50 px-6 py-3">
                 <div className="text-sm">
-                  <Link href="/dashboard/bookings" className="font-medium text-[#A259FF] hover:text-[#F266C1] transition-colors duration-200">
+                  <Link href="/dashboard/bookings" className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200">
                     View all bookings
                   </Link>
                 </div>
@@ -253,7 +253,7 @@ export default function DashboardPage() {
               </div>
               <div className="bg-white/50 px-6 py-3">
                 <div className="text-sm">
-                  <Link href="/dashboard/bookings" className="font-medium text-[#A259FF] hover:text-[#F266C1] transition-colors duration-200">
+                  <Link href="/dashboard/bookings" className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200">
                     View upcoming bookings
                   </Link>
                 </div>
@@ -297,7 +297,7 @@ export default function DashboardPage() {
                           <svg className="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                           </svg>
-                          Create Your First Event
+                          Create Your First Activitive
                         </Link>
                       </div>
                     </div>
@@ -311,7 +311,7 @@ export default function DashboardPage() {
                         <li key={booking.id} className="py-5">
                           <div className="flex items-center space-x-4">
                             <div className="flex-shrink-0">
-                              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#A259FF] to-[#F266C1] flex items-center justify-center text-white font-medium text-lg shadow-md">
+                              <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#669999] to-[#00223E] flex items-center justify-center text-white font-medium text-lg shadow-md">
                                 {booking.booker_name.charAt(0).toUpperCase()}
                               </div>
                             </div>

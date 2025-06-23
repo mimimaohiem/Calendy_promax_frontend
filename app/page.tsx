@@ -22,7 +22,7 @@ export default function Home() {
     <div className="relative isolate">
       {/* Background gradient */}
       <div className="absolute inset-x-0 -top-40 -z-10 transform-gpu overflow-hidden blur-3xl sm:-top-80">
-        <div className="relative left-[calc(50%-11rem)] aspect-[1155/678] w-[36.125rem] -translate-x-1/2 rotate-[30deg] bg-gradient-to-tr from-[#7C3AED] to-[#6D28D9] opacity-20 sm:left-[calc(50%-30rem)] sm:w-[72.1875rem]" />
+        <div className="relative left-[calc(50%-11rem)] aspect-[1155/678] w-[36.125rem] -translate-x-1/2 rotate-[30deg] bg-gradient-to-tr from-[#00223E] to-[#6D28D9] opacity-20 sm:left-[calc(50%-30rem)] sm:w-[72.1875rem]" />
       </div>
 
       {/* Navigation */}
@@ -30,7 +30,7 @@ export default function Home() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between">
             <div className="flex items-center">
-              <span className="text-2xl font-bold text-[#7C3AED]">Liblot</span>
+              <span className="text-2xl font-bold text-[#00223E]">Liblot</span>
             </div>
             <div className="flex items-center gap-4">
               <Link href="/login" className="text-gray-700 hover:text-gray-900 font-medium">
@@ -68,8 +68,8 @@ export default function Home() {
           {/* Feature Section */}
           <div className="mt-40 grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-3">
             <div className="main-glass p-8 rounded-2xl">
-              <div className="h-14 w-14 rounded-full bg-[#7C3AED]/10 flex items-center justify-center mb-6">
-                <svg className="h-7 w-7 text-[#7C3AED]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <div className="h-14 w-14 rounded-full bg-[#00223E]/10 flex items-center justify-center mb-6">
+                <svg className="h-7 w-7 text-[#00223E]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
               </div>
@@ -78,8 +78,8 @@ export default function Home() {
             </div>
 
             <div className="main-glass p-8 rounded-2xl">
-              <div className="h-14 w-14 rounded-full bg-[#7C3AED]/10 flex items-center justify-center mb-6">
-                <svg className="h-7 w-7 text-[#7C3AED]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <div className="h-14 w-14 rounded-full bg-[#00223E]/10 flex items-center justify-center mb-6">
+                <svg className="h-7 w-7 text-[#00223E]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
@@ -88,8 +88,8 @@ export default function Home() {
             </div>
 
             <div className="main-glass p-8 rounded-2xl">
-              <div className="h-14 w-14 rounded-full bg-[#7C3AED]/10 flex items-center justify-center mb-6">
-                <svg className="h-7 w-7 text-[#7C3AED]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <div className="h-14 w-14 rounded-full bg-[#00223E]/10 flex items-center justify-center mb-6">
+                <svg className="h-7 w-7 text-[#00223E]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>

@@ -13,9 +13,9 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     const baseStyles = 'inline-flex items-center justify-center rounded-md font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
     
     const variants = {
-      primary: 'bg-gradient-to-r from-[#A259FF] to-[#F266C1] text-white shadow-sm hover:brightness-110 focus:ring-[#A259FF] hover:shadow-md',
+      primary: 'bg-gradient-to-r from-[#FFFAAB] via-[#00223E] via-[#FFC46C] via-[#B55534] to-[#669999] text-white shadow-sm hover:brightness-110 focus:ring-[#A259FF] hover:shadow-md',
       secondary: 'bg-gray-100/80 backdrop-blur-md text-gray-800 hover:bg-gray-200/80 focus:ring-gray-400',
-      outline: 'border-2 border-[#A259FF] text-[#A259FF] bg-gray-800 hover:bg-[#F266C1]/10 focus:ring-[#A259FF]'
+      outline: 'bg-gradient-to-r from-[#00223E] via-[#00223E] via-[#FFC46C] via-[#B55534] to-[#669999] text-white shadow-sm hover:brightness-110 focus:ring-[#669999] hover:shadow-md',
     };
 
     const sizes = {

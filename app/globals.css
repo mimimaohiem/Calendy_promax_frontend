@@ -2,6 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
+.dropdown-enter {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+.dropdown-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 200ms, transform 200ms;
+}
+.dropdown-exit {
+  opacity: 1;
+}
+.dropdown-exit-active {
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: opacity 200ms, transform 200ms;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 @font-face {
   font-family: 'Neue Montreal';
   src: url('/fonts/NeueMontreal-Light.otf') format('opentype');
@@ -95,9 +122,9 @@
   }
 
   .btn-primary {
-    background: linear-gradient(90deg, #A259FF 0%, #F266C1 100%);
+    background: linear-gradient(90deg, #669999 0%, #00223E 100%);
     color: #fff;
-    @apply hover:brightness-110 hover:scale-[1.02] focus-visible:ring-[#A259FF] active:scale-[0.98];
+    @apply hover:brightness-110 hover:scale-[1.02] focus-visible:ring-[#669999] active:scale-[0.98];
   }
 
   .btn-secondary {
@@ -107,7 +134,7 @@
 
   .input {
     @apply flex h-12 w-full rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm 
-    placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#7C3AED] 
+    placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#00223E] 
     focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50
     transition-all duration-200;
   }

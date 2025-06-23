@@ -149,7 +149,7 @@ export default function AvailabilityPage() {
     }
   };
 
-  // Lấy danh sách event types để truyền vào EventActivationPopup
+  // Lấy danh sách Activitives để truyền vào EventActivationPopup
   const loadEvents = async () => {
     try {
       const response = await eventTypeApi.getAll();
@@ -497,8 +497,8 @@ export default function AvailabilityPage() {
         <div className="space-y-6">
           <div className="flex justify-between items-center">
             <div>
-              <h1 className="text-2xl font-bold text-white">Availability</h1>
-              <p className="mt-1 text-sm text-white">
+              <h1 className="text-2xl font-bold text-black">Availability</h1>
+              <p className="mt-1 text-sm text-black">
                 Set your available hours for meetings and events
               </p>
             </div>
@@ -548,8 +548,8 @@ export default function AvailabilityPage() {
                               type="button"
                               onClick={() => handleToggle(dayIdx)}
                               className={cn(
-                                'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2',
-                                dayData.available ? 'bg-purple-600' : 'bg-gray-200'
+                                'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#669999] focus:ring-offset-2',
+                                dayData.available ? 'bg-[#669999]' : 'bg-gray-200'
                               )}
                             >
                               <span
@@ -566,7 +566,7 @@ export default function AvailabilityPage() {
                               <button 
                                 type="button"
                                 onClick={() => handleCopyRanges(dayIdx)}
-                                className="font-medium text-[#A259FF] hover:text-[#F266C1] transition-colors duration-200"
+                                className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200"
                               >
                                 Copy
                               </button>
@@ -574,7 +574,7 @@ export default function AvailabilityPage() {
                                 <button
                                   type="button"
                                   onClick={() => handlePasteRanges(dayIdx)}
-                                  className="font-medium text-[#A259FF] hover:text-[#F266C1] transition-colors duration-200"
+                                  className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200"
                                 >
                                   Paste
                                 </button>
@@ -627,7 +627,7 @@ export default function AvailabilityPage() {
                             <button
                               type="button"
                               onClick={() => handleAddRange(dayIdx)}
-                              className="font-medium text-[#A259FF] hover:text-[#F266C1] transition-colors duration-200"
+                              className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200"
                             >
                               + Add another time slot
                             </button>
@@ -735,7 +735,7 @@ export default function AvailabilityPage() {
                         <button
                           type="button"
                           onClick={() => handleAddDateRange(dateIdx)}
-                          className="font-medium text-[#A259FF] hover:text-[#F266C1] transition-colors duration-200"
+                          className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200"
                         >
                           + Add another time slot
                         </button>

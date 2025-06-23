@@ -639,12 +639,14 @@ export default function GroupBookingPage() {
             <div className="bg-white rounded-lg shadow p-6 border">
               <div className="space-y-4">
                 {eventType.banner && (
-                  <div className="mb-4">
-                    <img 
-                      src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
-                      alt="Event banner"
-                      className="w-full h-48 object-cover rounded-lg"
-                    />
+                  <div className="mb-4 flex justify-center"> {/* Thêm flex và justify-center để căn giữa theo chiều ngang */}
+                    <div className="aspect-square w-full max-w-xs"> {/* Thêm max-w-xs để giới hạn kích thước tối đa */}
+                      <img 
+                        src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
+                        alt="Event banner"
+                        className="w-full h-full object-cover rounded-lg mx-auto"
+                      />
+                    </div>
                   </div>
                 )}
                 <div>

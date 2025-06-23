@@ -179,7 +179,10 @@ export default function OneToOneBookingPage() {
     // Parse and transform availability rules
     const parsedAvailabilityRules = {
       ...eventType.availability_rules,
-      weekly: eventType.availability_rules.weekly.map(day => {
+      weekly: (eventType.availability_rules && eventType.availability_rules.weekly
+        ? eventType.availability_rules.weekly
+        : []
+      ).map(day => {
         const ranges = typeof day.ranges === 'string' ? JSON.parse(day.ranges || '[]') : day.ranges;
         return {
           ...day,
@@ -299,7 +302,10 @@ export default function OneToOneBookingPage() {
 
     const parsedAvailabilityRules = {
       ...eventType.availability_rules,
-      weekly: eventType.availability_rules.weekly.map(day => {
+      weekly: (eventType.availability_rules && eventType.availability_rules.weekly
+        ? eventType.availability_rules.weekly
+        : []
+      ).map(day => {
         const ranges = typeof day.ranges === 'string' ? JSON.parse(day.ranges || '[]') : day.ranges;
         return {
           ...day,
@@ -488,7 +494,7 @@ export default function OneToOneBookingPage() {
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
           <div className="p-4 sm:p-6 border-b border-gray-200">
             <div className="flex items-center space-x-4">
-              <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-full overflow-hidden bg-[#7C3AED]/10 flex items-center justify-center text-[#7C3AED] font-medium text-lg sm:text-xl">
+              <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-full overflow-hidden bg-[#00223E]/10 flex items-center justify-center text-[#00223E] font-medium text-lg sm:text-xl">
                 {eventType.creator?.avatar ? (
                   <img
                     src={`${apiUrl}/assets/uploads/users/avatars/${eventType.creator.avatar}`}
@@ -531,15 +537,15 @@ export default function OneToOneBookingPage() {
                 </div>
               )}
 
-              {eventType.banner && (
-                <div className="mt-3 sm:mt-4">
+              <div className="mt-3 sm:mt-4 flex justify-center">
+                <div className="w-64 h-64 sm:w-80 sm:h-80"> {/* Kích thước tùy chọn */}
                   <img 
                     src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
                     alt="Event banner"
-                    className="w-full h-full sm:h-full object-cover rounded-lg"
+                    className="w-full h-full object-cover rounded-lg"
                   />
                 </div>
-              )}
+              </div>
             </div>
           </div>
 
@@ -606,7 +612,7 @@ export default function OneToOneBookingPage() {
                             isAvailable
                               ? "hover:bg-gray-50 cursor-pointer"
                               : "text-gray-300 cursor-not-allowed",
-                            isSelected && "bg-[#7C3AED] text-white hover:bg-[#7C3AED]"
+                            isSelected && "bg-[#00223E] text-white hover:bg-[#00223E]"
                           )}
                         >
                           {index + 1}
@@ -636,9 +642,9 @@ export default function OneToOneBookingPage() {
                             className={cn(
                               "p-1.5 sm:p-2 text-xs sm:text-sm rounded-lg border transition-colors duration-150",
                               slot.isAvailable
-                                ? "border-gray-200 hover:border-[#7C3AED] hover:bg-[#7C3AED]/5"
+                                ? "border-gray-200 hover:border-[#00223E] hover:bg-[#00223E]/5"
                                 : "border-gray-100 bg-gray-50 text-gray-400 cursor-not-allowed",
-                              selectedTime === slot.start && "border-[#7C3AED] bg-[#7C3AED]/5 text-[#7C3AED]"
+                              selectedTime === slot.start && "border-[#00223E] bg-[#00223E]/5 text-[#00223E]"
                             )}
                           >
                             {new Date(`2000-01-01T${slot.start}`).toLocaleTimeString('en-US', {

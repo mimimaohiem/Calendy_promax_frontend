@@ -11,7 +11,7 @@ This document outlines the detailed requirements, user stories, and features for
 
 ### 2.1. Authentication (Primarily for Creators)
 
-**User Story (Creator):** As a Creator, I want to register and log in to the platform so I can manage my event types and availability.
+**User Story (Creator):** As a Creator, I want to register and log in to the platform so I can manage my Activitives and availability.
 
 *   **Email & Password Registration:**
     *   **UI:** Registration form with fields for Full Name, Email Address, and Password.
@@ -28,9 +28,9 @@ This document outlines the detailed requirements, user stories, and features for
 
 ### 2.2. Event Type Creation and Management (Creator)
 
-**User Story (Creator):** As a Creator, I want to define different types of events I offer, set their duration, location, and my availability for them, so that Bookers can schedule meetings with me. (Ref: image 3 showing event types, image 1 & 2 showing event creation/editing pane)
+**User Story (Creator):** As a Creator, I want to define different types of events I offer, set their duration, location, and my availability for them, so that Bookers can schedule meetings with me. (Ref: image 3 showing Activitives, image 1 & 2 showing event creation/editing pane)
 
-*   **Create New Event Type:**
+*   **Create Activitive:**
     *   **UI (referencing image 1 & 2 right pane):**
         *   Event Name (e.g., "New Meeting", "30 Minute Meeting").
         *   Duration (e.g., 15 min, 30 min, 60 min - dropdown or input).
@@ -41,8 +41,8 @@ This document outlines the detailed requirements, user stories, and features for
             *   Define days of the week (Mon-Sun) when the event type is available.
             *   Define time ranges for each available day (e.g., 09:00 - 17:00).
     *   **Functionality:** Saves the new event type details into a mock `event_types.json` linked to the creator's ID. Each event type will have a unique ID.
-*   **View/Edit Event Types:**
-    *   **UI (referencing image 3 main area):** Display a list/grid of event types created by the logged-in Creator. Each item should show key details and an option to edit or view its booking link.
+*   **View/Edit Activitives:**
+    *   **UI (referencing image 3 main area):** Display a list/grid of Activitives created by the logged-in Creator. Each item should show key details and an option to edit or view its booking link.
     *   **Functionality:** Allow creators to select an event type to view its details and modify them. Updates are saved to `event_types.json`.
 *   **Shareable Link:**
     *   **UI:** For each event type, display the unique booking link (e.g., `https://example.com/nguyentienm/new-meeting-4`).

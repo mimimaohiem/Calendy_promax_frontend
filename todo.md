@@ -35,7 +35,7 @@ This document outlines the tasks to create a Minimum Viable Product (MVP) simila
     - [ ] **Creator View:**
         - [ ] UI for creating a new event type (name, duration, location - mock, availability rules).
         - [ ] UI to define availability slots (days of the week, time ranges).
-        - [ ] Display a list of created event types.
+        - [ ] Display a list of created Activitives.
     - [ ] **Booker View (Public Booking Page):**
         - [ ] Display event details (name, duration, creator info).
         - [ ] Calendar view to select a date.

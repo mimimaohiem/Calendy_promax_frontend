@@ -72,8 +72,8 @@ export default function EventTypesPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-white">Liblink</h1>
-          <p className="mt-2 text-base text-white">
+          <h1 className="text-3xl font-bold text-black">Liblink</h1>
+          <p className="mt-2 text-base text-black">
             Create and manage your booking links
           </p>
         </div>
@@ -84,7 +84,7 @@ export default function EventTypesPage() {
           <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
           </svg>
-          Create Liblink
+          Create
         </Button>
       </div>
 
@@ -100,8 +100,8 @@ export default function EventTypesPage() {
         <div>
           {eventTypes.length === 0 ? (
             <div className="main-glass text-center py-12 rounded-lg shadow-sm border border-gray-100">
-              <div className="mx-auto w-24 h-24 bg-gradient-to-br from-[#A259FF]/20 to-[#F266C1]/20 rounded-full flex items-center justify-center mb-4">
-                <svg className="w-12 h-12 text-[#A259FF]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="mx-auto w-24 h-24 bg-gradient-to-br from-[#669999]/20 to-[#00223E]/20 rounded-full flex items-center justify-center mb-4">
+                <svg className="w-12 h-12 text-[#669999]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                 </svg>
               </div>
@@ -111,7 +111,7 @@ export default function EventTypesPage() {
                 onClick={handleCreateClick}
                 className="btn btn-primary"
               >
-                Create Liblink
+                Create
               </Button>
             </div>
           ) : (
@@ -119,7 +119,7 @@ export default function EventTypesPage() {
               {eventTypes.map((eventType) => (
                 <Card key={eventType.id} className="main-glass group hover:shadow-lg transition-shadow duration-200">
                   <CardHeader>
-                    <CardTitle className="text-xl font-semibold text-gray-900 group-hover:text-[#7C3AED] transition-colors duration-200">
+                    <CardTitle className="text-xl font-semibold text-gray-900 group-hover:text-[#00223E] transition-colors duration-200">
                       {eventType.name}
                     </CardTitle>
                     <CardDescription className="mt-2">
@@ -168,7 +168,7 @@ export default function EventTypesPage() {
                           href={`/book/${eventType.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sm text-[#7C3AED] hover:text-[#6D28D9] transition-colors duration-200"
+                          className="text-sm text-[#669999] hover:text-[#00223E] transition-colors duration-200"
                         >
                           View booking page →
                         </a>

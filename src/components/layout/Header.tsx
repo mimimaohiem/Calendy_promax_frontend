@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/utils/cn';
+import { useState, useRef, useEffect } from 'react'; 
 
 const navigation = [
   { name: 'Overview', href: '/dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
@@ -19,18 +20,36 @@ export default function Header() {
   const { user, logout } = useAuth();
   const pathname = usePathname();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
+  
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && event.target instanceof Node && !dropdownRef.current.contains(event.target)) {
+        setIsDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   return (
     <nav className="bg-gray-200 backdrop-blur-md border-b border-gray-300 sticky top-0 z-50">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 justify-between items-center">
-          <div className="flex items-center">
-            <div className="flex-shrink-0">
-              <Link href="/dashboard" className="text-2xl font-bold text-[#7C3AED]">
-                Liblot
-              </Link>
-            </div>
-            <div className="mr-10 ml-5 flex space-x-4">
+          {/* Logo - Cố định bên trái */}
+          <div className="flex-shrink-0">
+            <Link href="/dashboard" className="text-2xl font-bold text-[#00223E]">
+              Liblot
+            </Link>
+          </div>
+
+          {/* Navigation - Scroll ngang trên mobile */}
+          <div className="flex-1 mx-4 overflow-x-auto whitespace-nowrap scrollbar-hide">
+            <div className="inline-flex space-x-4 py-2">
               {navigation.map((item) => (
                 <Link
                   key={item.name}
@@ -38,7 +57,7 @@ export default function Header() {
                   className={cn(
                     'inline-flex items-center px-3 py-2 text-sm font-medium rounded-full transition-all duration-200',
                     pathname === item.href
-                      ? 'bg-[#7C3AED]/10 text-[#7C3AED]'
+                      ? 'bg-[#00223E]/10 text-[#00223E]'
                       : 'text-gray-600 hover:bg-gray-300 hover:text-gray-900'
                   )}
                 >
@@ -61,44 +80,52 @@ export default function Header() {
               ))}
             </div>
           </div>
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center">
-              <div className="h-10 w-10 rounded-full overflow-hidden bg-[#7C3AED]/10 flex items-center justify-center text-[#7C3AED] font-medium ring-2 ring-white">
-                {user?.avatar ? (
-                  <img 
-                    src={`${apiUrl}/assets/uploads/users/avatars/${user?.avatar || 'default-avatar.jpg'}`} 
-                    alt={user.name} 
-                    className="h-full w-full object-cover" 
-                  />
-                ) : (
-                  user?.name?.charAt(0).toUpperCase()
-                )}
-              </div>
-              {/* <span className="ml-2 text-sm font-medium text-gray-700">{user?.name}</span> */}
-            </div>
-            <button
-              onClick={logout}
-              className="p-2 rounded-full hover:bg-gray-100 transition-colors duration-200"
-              title="Sign out"
-            >
-              <svg
-                className="h-6 w-6 text-gray-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
+
+          {/* Avatar và nút logout - Cố định bên phải */}
+          <div className="flex-shrink-0 flex items-center" ref={dropdownRef}>
+            <div className="relative">
+              <button
+                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                className="flex items-center focus:outline-none"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                />
-              </svg>
-            </button>
+                <div className="h-10 w-10 rounded-full overflow-hidden bg-[#00223E]/10 flex items-center justify-center text-[#00223E] font-medium ring-2 ring-white cursor-pointer hover:bg-[#00223E]/20 transition-colors">
+                  {user?.avatar ? (
+                    <img 
+                      src={`${apiUrl}/assets/uploads/users/avatars/${user?.avatar || 'default-avatar.jpg'}`} 
+                      alt={user.name} 
+                      className="h-full w-full object-cover" 
+                    />
+                  ) : (
+                    user?.name?.charAt(0).toUpperCase()
+                  )}
+                </div>
+              </button>
+
+              {/* Dropdown menu */}
+              {isDropdownOpen && (
+                <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
+                  <Link
+                    href="/dashboard/settings"
+                    className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    onClick={() => setIsDropdownOpen(false)}
+                  >
+                    Setting
+                  </Link>
+                  <button
+                    onClick={() => {
+                      logout();
+                      setIsDropdownOpen(false);
+                    }}
+                    className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  >
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
     </nav>
   );
-} 
+}
