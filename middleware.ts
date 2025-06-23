@@ -12,6 +12,7 @@ const publicPaths = [
   '/api/auth/google',
   '/api/auth/google/callback',
   '/rating',
+  '/rating/',
   '/terms-of-service',
   '/privacy-policy'
 ];
