@@ -160,7 +160,15 @@ export default function RatingPage() {
                                 )}
                                 <div className="flex items-center space-x-4 mt-2 text-sm text-gray-500">
                                     <span>Duration: {booking.event_type.duration} minutes</span>
-                                    <span>Location: {booking.event_type.location === 'google_meet' ? 'Google Meet' : 'Offline'}</span>
+                                    {booking.event_type.location === 'google_meet' ? (
+                                        booking.meet_link ? (
+                                            <span>Meeting Link: {booking.meet_link}</span>
+                                        ) : booking.event_type.location_details ? (
+                                            <span>Meeting Info: {booking.event_type.location_details}</span>
+                                        ) : null
+                                    ) : booking.event_type.location_details ? (
+                                        <span>Location: {booking.event_type.location_details}</span>
+                                    ) : null}
                                 </div>
                             </div>
                         </div>
@@ -212,19 +220,6 @@ export default function RatingPage() {
                                     {booking.status}
                                 </span>
                             </div>
-                            {booking.meet_link && (
-                                <div className="flex justify-between">
-                                    <span className="text-gray-600">Meeting Link:</span>
-                                    <a
-                                        href={booking.meet_link}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="font-medium text-blue-600 hover:text-blue-800"
-                                    >
-                                        Join Meeting
-                                    </a>
-                                </div>
-                            )}
                         </div>
                     </div>
                 </div>
