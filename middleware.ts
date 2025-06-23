@@ -40,13 +40,12 @@ export function middleware(request: NextRequest) {
 
   // Kiểm tra token cho các route khác
   const token = request.cookies.get('token');
-  const isAuthPage = pathname.startsWith('/auth');
 
-  if (!token && !isAuthPage) {
+  if (!token) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  if (token && isAuthPage) {
+  if (token) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
