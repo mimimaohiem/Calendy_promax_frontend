@@ -40,7 +40,7 @@ export default function DashboardLayout({
   return (
     <div className="min-h-screen bg-transparent">
       {/* Background overlay */}
-      <div aria-hidden="true" className="fixed inset-0 -z-10 w-full h-full bg-cover bg-center" style={{backgroundImage: "url('/images/background_web.jpg')"}} />
+      <div aria-hidden="true" className="fixed inset-0 -z-10 w-full h-full bg-cover bg-center" style={{backgroundImage: "url('/images/background_web_primary.jpg')"}} />
       
       {/* Header */}
       <Header />

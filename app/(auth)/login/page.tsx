@@ -96,7 +96,7 @@ export default function LoginPage() {
   return (
     <div 
       className="min-h-screen flex flex-col lg:flex-row bg-cover bg-center"
-      style={{ backgroundImage: "url('/images/background_web_primary.jpg')" }}
+      style={{ backgroundImage: "url('/images/background_web_primary_primary.jpg')" }}
     >
       {/* Remove Background layer for desktop - reveals dashboard background */}
       {/* <div aria-hidden="true" className="hidden lg:block absolute inset-0 -z-10 w-full h-full bg-cover bg-center" style={{backgroundImage: "url('/images/background_dashboard.png')"}} /> */}
