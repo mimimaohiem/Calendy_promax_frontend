@@ -123,7 +123,7 @@ export default function OneToOneBookingPage() {
       isFirstRender.current = false;
       loadEventType();
     }
-  }, [params.slug]);
+  }, [params.username, params.eventtypeRandom]);
 
   useEffect(() => {
     if (selectedDate && eventType && !loadingRef.current && !isFirstRender.current) {
@@ -134,7 +134,8 @@ export default function OneToOneBookingPage() {
   const loadEventType = async () => {
     try {
       setIsLoading(true);
-      const res = await eventTypeApi.getBySlug(params.slug as string);
+      const slug = `${params.username}/${params.eventtypeRandom}`;
+      const res = await eventTypeApi.getBySlug(slug);
       if (res.status === 'success' && res.data) {
         setEventType(res.data);
       } else {
@@ -537,15 +538,17 @@ export default function OneToOneBookingPage() {
                 </div>
               )}
 
-              <div className="mt-3 sm:mt-4 flex justify-center">
-                <div className="w-64 h-64 sm:w-80 sm:h-80"> {/* Kích thước tùy chọn */}
-                  <img 
-                    src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
-                    alt="Event banner"
-                    className="w-full h-full object-cover rounded-lg"
-                  />
+              {eventType?.banner && (
+                <div className="mt-3 sm:mt-4 flex justify-center">
+                  <div className="w-64 h-64 sm:w-80 sm:h-80">
+                    <img 
+                      src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
+                      alt="Event banner"
+                      className="w-full h-full object-cover rounded-lg"
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
 

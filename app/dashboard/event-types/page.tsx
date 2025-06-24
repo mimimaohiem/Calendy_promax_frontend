@@ -165,7 +165,7 @@ export default function EventTypesPage() {
                           Edit
                         </Button>
                         <a
-                          href={`/book/${eventType.slug}`}
+                          href={`/${eventType.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-sm text-[#669999] hover:text-[#00223E] transition-colors duration-200"

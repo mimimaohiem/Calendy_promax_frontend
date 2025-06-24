@@ -14,7 +14,8 @@ const publicPaths = [
   '/rating',
   '/rating/',
   '/terms-of-service',
-  '/privacy-policy'
+  '/privacy-policy',
+  '/landing'
 ];
 
 export function middleware(request: NextRequest) {
@@ -43,7 +44,7 @@ export function middleware(request: NextRequest) {
   const isAuthPage = pathname.startsWith('/auth');
 
   if (!token && !isAuthPage) {
-    return NextResponse.redirect(new URL('/login', request.url));
+    return NextResponse.redirect(new URL('/landing', request.url));
   }
 
   if (token && isAuthPage) {
@@ -61,9 +62,9 @@ export const config = {
      * - api (API routes)
      * - _next/static (static files)
      * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
+     * - logo_liblot.png (favicon file)
      * - images (public images)
      */
-    '/((?!api|_next/static|_next/image|favicon.ico|images).*)',
+    '/((?!api|_next/static|_next/image|logo_liblot.png|images).*)',
   ],
 }; 
