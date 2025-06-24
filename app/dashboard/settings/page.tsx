@@ -7,6 +7,7 @@ import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } fro
 import { Loading } from '@/components/common';
 import GoogleLinkPopup from '@/components/dashboard/GoogleLinkPopup';
 import { Dialog } from '@headlessui/react';
+import imageCompression from 'browser-image-compression';
 
 export default function SettingsPage() {
   const { user, updateUser, loading: authLoading } = useAuth();
@@ -35,7 +36,7 @@ export default function SettingsPage() {
     }
   }, [user, apiUrl]);
 
-  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     console.log('handleAvatarChange: File selected:', file);
     if (file) {
@@ -44,15 +45,35 @@ export default function SettingsPage() {
         setError('Please select a valid image file (PNG, JPG, or JPEG)');
         return;
       }
-
-      // Set avatar file directly
-      setAvatar(file);
-      // Create preview
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviewUrl(reader.result as string);
+      // Always resize to max 800px
+      let processedFile = file;
+      try {
+        processedFile = await imageCompression(file, {
+          maxSizeMB: 2,
+          maxWidthOrHeight: 800,
+          useWebWorker: true,
+        });
+      } catch (err) {
+        setError('Image compression failed');
+        return;
+      }
+      // Check width/height after compression
+      const img = new window.Image();
+      img.onload = () => {
+        if (img.width > 800 || img.height > 800) {
+          setError('Image dimensions must be less than 800x800px');
+          return;
+        }
+        setAvatar(processedFile);
+        // Create preview
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setPreviewUrl(reader.result as string);
+        };
+        reader.readAsDataURL(processedFile);
       };
-      reader.readAsDataURL(file);
+      img.onerror = () => setError('Invalid image file');
+      img.src = URL.createObjectURL(processedFile);
     }
   };
 

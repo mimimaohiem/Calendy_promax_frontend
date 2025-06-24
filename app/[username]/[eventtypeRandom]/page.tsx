@@ -1,12 +1,11 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { eventTypeApi } from '@/lib/api';
-import { EventType } from '@/types/api';
 import { Loading } from '@/components/common';
 
-export default function BookingPage() {
+export default function BookingRedirectPage() {
   const params = useParams();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
@@ -17,30 +16,28 @@ export default function BookingPage() {
       isFirstRender.current = false;
       loadEventType();
     }
-  }, [params.slug]);
+    // eslint-disable-next-line
+  }, [params.username, params.eventtypeRandom]);
 
   const loadEventType = async () => {
     try {
       setIsLoading(true);
-      const res = await eventTypeApi.getBySlug(params.slug as string);
+      const slug = `${params.username}/${params.eventtypeRandom}`;
+      const res = await eventTypeApi.getBySlug(slug);
       if (res.status === 'success' && res.data) {
-        // Redirect based on event type
         if (res.data.type === 'one_on_one') {
-          router.push(`/book/${params.slug}/one-to-one`);
+          router.replace(`/${params.username}/${params.eventtypeRandom}/one-to-one`);
         } else if (res.data.type === 'group') {
-          router.push(`/book/${params.slug}/group`);
+          router.replace(`/${params.username}/${params.eventtypeRandom}/group`);
         }
       }
     } catch (error) {
-      console.error('Failed to load event type:', error);
+      // handle error (show not found, etc.)
     } finally {
       setIsLoading(false);
     }
   };
 
-  if (isLoading) {
-    return <Loading />;
-  }
-
+  if (isLoading) return <Loading />;
   return null;
 } 

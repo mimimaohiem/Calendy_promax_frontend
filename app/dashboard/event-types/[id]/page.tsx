@@ -12,6 +12,7 @@ import { Textarea } from '@/components/common';
 import { Select } from '@/components/common';
 import { DateTimePicker } from '@/components/common';
 import GoogleLinkPopup from '@/components/dashboard/GoogleLinkPopup';
+import imageCompression from 'browser-image-compression';
 
 interface FormData {
   name: string;
@@ -406,27 +407,38 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     }));
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      // Check file type
-      const validTypes = ['image/png', 'image/jpeg', 'image/jpg'];
-      if (!validTypes.includes(file.type)) {
-        setError('Please select a valid image file (PNG, JPG, or JPEG)');
+    if (!file) return;
+    // Check file type
+    if (!['image/jpeg', 'image/jpg', 'image/png'].includes(file.type)) {
+      setError('Please select a valid image file (PNG, JPG, or JPEG)');
+      return;
+    }
+    // Always resize to max 800px
+    let processedFile = file;
+    try {
+      processedFile = await imageCompression(file, {
+        maxSizeMB: 2,
+        maxWidthOrHeight: 800,
+        useWebWorker: true,
+      });
+    } catch (err) {
+      setError('Image compression failed');
+      return;
+    }
+    // Check width/height after compression
+    const img = new window.Image();
+    img.onload = () => {
+      if (img.width > 800 || img.height > 800) {
+        setError('Image dimensions must be less than 800x800px');
         return;
       }
-
-      setFormData(prev => ({
-        ...prev,
-        banner: file
-      }));
-
-      // Create preview URL for new image
-      const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
-      // Clear current banner URL since we're uploading a new one
-      setCurrentBannerUrl(null);
-    }
+      setFormData(prev => ({ ...prev, banner: processedFile }));
+      setPreviewUrl(URL.createObjectURL(processedFile));
+    };
+    img.onerror = () => setError('Invalid image file');
+    img.src = URL.createObjectURL(processedFile);
   };
 
   // Cleanup preview URL when component unmounts
