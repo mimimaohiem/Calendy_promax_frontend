@@ -347,7 +347,7 @@ export default function LiblinkPage() {
           </div>
           <div className="mb-6">
             <h3 className="font-semibold text-lg mb-2">Template Style</h3>
-            <div className="flex gap-2">
+            <div className="flex flex-col md:flex-row gap-2">
               {[1,2,3].map(num => (
                 <button
                   key={num}
