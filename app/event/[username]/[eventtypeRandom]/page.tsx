@@ -26,9 +26,9 @@ export default function BookingRedirectPage() {
       const res = await eventTypeApi.getBySlug(slug);
       if (res.status === 'success' && res.data) {
         if (res.data.type === 'one_on_one') {
-          router.replace(`/${params.username}/${params.eventtypeRandom}/one-to-one`);
+          router.replace(`/event/${params.username}/${params.eventtypeRandom}/one-to-one`);
         } else if (res.data.type === 'group') {
-          router.replace(`/${params.username}/${params.eventtypeRandom}/group`);
+          router.replace(`/event/${params.username}/${params.eventtypeRandom}/group`);
         }
       }
     } catch (error) {

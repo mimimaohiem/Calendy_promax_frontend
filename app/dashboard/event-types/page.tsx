@@ -73,7 +73,7 @@ export default function EventTypesPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-black">Liblink</h1>
-          <p className="mt-2 text-base text-black">
+          <p className="mt-2 text-base text-gray-600">
             Create and manage your booking links
           </p>
         </div>
@@ -105,8 +105,8 @@ export default function EventTypesPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                 </svg>
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No Liblink yet</h3>
-              <p className="text-gray-600 mb-6">Create your first Liblink to start accepting bookings</p>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">No Liblink yet</h3>
+              <p className="text-base text-gray-600 mb-6">Create your first Liblink to start accepting bookings</p>
               <Button 
                 onClick={handleCreateClick}
                 className="btn btn-primary"
@@ -149,7 +149,7 @@ export default function EventTypesPage() {
                   </CardHeader>
                   <CardContent>
                     <div className="flex flex-col gap-4">
-                      <p className="text-sm text-gray-700">
+                      <p className="text-sm text-gray-500">
                         {eventType.description 
                           ? eventType.description.substring(0, 100) + 
                             (eventType.description.length > 100 ? '...' : '')
@@ -165,10 +165,10 @@ export default function EventTypesPage() {
                           Edit
                         </Button>
                         <a
-                          href={`/${eventType.slug}`}
+                          href={`/event/${eventType.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-sm text-[#669999] hover:text-[#00223E] transition-colors duration-200"
+                          className="text-base text-[#669999] hover:text-[#00223E] transition-colors duration-200"
                         >
                           View booking page →
                         </a>

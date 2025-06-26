@@ -11,6 +11,17 @@ const api = axios.create({
   withCredentials: false,
   timeout: 60000 // Increase default timeout to 60 seconds
 });
+
+const publicApi = axios.create({
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost/api',
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  },
+  withCredentials: false,
+  timeout: 60000
+});
+
 console.log();
 // Add token to requests if it exists
 api.interceptors.request.use((config) => {
@@ -59,33 +70,33 @@ api.interceptors.response.use(
     const originalRequest = error.config;
     
     // If error is 401 and we haven't retried yet
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
+    // if (error.response?.status === 401 && !originalRequest._retry) {
+    //   originalRequest._retry = true;
       
-      try {
-        // Try to refresh token
-        const response = await api.post('/auth/refresh');
-        const { token } = response.data;
+    //   try {
+    //     // Try to refresh token
+    //     const response = await api.post('/auth/refresh');
+    //     const { token } = response.data;
         
-        // Update token in cookie
-        setCookie('token', token, { 
-          maxAge: 60 * 60 * 24 * 7, // 7 days
-          path: '/',
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax'
-        });
+    //     // Update token in cookie
+    //     setCookie('token', token, { 
+    //       maxAge: 60 * 60 * 24 * 7, // 7 days
+    //       path: '/',
+    //       secure: process.env.NODE_ENV === 'production',
+    //       sameSite: 'lax'
+    //     });
         
-        // Retry original request with new token
-        originalRequest.headers.Authorization = `Bearer ${token}`;
-        return api(originalRequest);
-      } catch (refreshError) {
-        // If refresh fails, redirect to login
-        if (!window.location.pathname.includes('/login')) {
-          window.location.href = '/login';
-        }
-        return Promise.reject(refreshError);
-      }
-    }
+    //     // Retry original request with new token
+    //     originalRequest.headers.Authorization = `Bearer ${token}`;
+    //     return api(originalRequest);
+    //   } catch (refreshError) {
+    //     // If refresh fails, redirect to login
+    //     if (!window.location.pathname.includes('/login')) {
+    //       window.location.href = '/login';
+    //     }
+    //     return Promise.reject(refreshError);
+    //   }
+    // }
     
     return Promise.reject(error);
   }
@@ -374,13 +385,28 @@ export const availabilityApi = {
 export const ratingApi = {
   submit: async (bookingId: string, data: { rating: number; comment?: string }): Promise<ApiResponse<any>> => {
     console.log('API Request:', { url: `/ratings/${bookingId}`, method: 'POST', data });
-    const response = await api.post(`/ratings/${bookingId}`, data);
+    const response = await publicApi.post(`/ratings/${bookingId}`, data);
     return response.data;
   },
 
   getHostRatings: async (hostId: string): Promise<ApiResponse<any>> => {
     console.log('API Request:', { url: `/ratings/host/${hostId}`, method: 'GET' });
-    const response = await api.get(`/ratings/host/${hostId}`);
+    const response = await publicApi.get(`/ratings/host/${hostId}`);
+    return response.data;
+  },
+};
+
+export const liblinkApi = {
+  getLiblink: async () => {
+    const response = await api.get('/liblink');
+    return response.data;
+  },
+  updateLiblink: async (data: { about?: string; social_links?: any; schedule?: any; events?: any; template?: number }) => {
+    const response = await api.post('/liblink', data);
+    return response.data;
+  },
+  getLiblinkPublic: async (slug: string) => {
+    const response = await publicApi.get(`/liblink-public/${slug}`);
     return response.data;
   },
 };

@@ -15,7 +15,8 @@ const publicPaths = [
   '/rating/',
   '/terms-of-service',
   '/privacy-policy',
-  '/landing'
+  '/landing',
+  '/liblink'
 ];
 
 export function middleware(request: NextRequest) {
