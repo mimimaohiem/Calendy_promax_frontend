@@ -587,7 +587,7 @@ export default function LiblinkPage() {
                 // Minimal template with animated background
                 <div className="relative rounded-2xl shadow-lg p-6 flex flex-col items-center text-center min-h-[500px] overflow-hidden">
                   {/* Animated GIF background */}
-                  <div className="absolute inset-0 pointer-events-none select-none z-0" style={{background: 'url(/images/template_3b.gif) center/cover', opacity: 0.18}} />
+                  <div className="absolute inset-0 pointer-events-none select-none z-0" style={{background: 'url(/images/template_3_primary.gif) center/cover', opacity: 0.18}} />
                   <div className="relative z-10 flex flex-col items-center gap-2 w-full">
                     <div className="rounded-full bg-white shadow-lg p-2 mb-2">
                       {user?.avatar ? (
