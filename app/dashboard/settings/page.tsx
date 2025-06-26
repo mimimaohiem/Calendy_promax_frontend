@@ -193,7 +193,7 @@ export default function SettingsPage() {
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold text-black">Settings</h1>
-        <p className="mt-2 text-base text-black">
+        <p className="mt-2 text-base text-gray-600">
           Manage your account settings and preferences
         </p>
       </div>
@@ -215,7 +215,7 @@ export default function SettingsPage() {
         <Card className="overflow-hidden">
           <CardHeader className="border-b border-gray-200 bg-gray-50/50">
             <CardTitle className="text-xl font-semibold text-gray-900">Profile Settings</CardTitle>
-            <CardDescription className="text-gray-600">Manage your profile information and preferences</CardDescription>
+            <CardDescription className="text-base text-gray-600">Manage your profile information and preferences</CardDescription>
           </CardHeader>
           <CardContent className="p-6">
             <div className="space-y-6">
@@ -315,7 +315,7 @@ export default function SettingsPage() {
         <Card className="overflow-hidden">
           <CardHeader className="border-b border-gray-200 bg-gray-50/50">
             <CardTitle className="text-xl font-semibold text-gray-900">Connected Accounts</CardTitle>
-            <CardDescription className="text-gray-600">Manage your linked social accounts</CardDescription>
+            <CardDescription className="text-base text-gray-600">Manage your linked social accounts</CardDescription>
           </CardHeader>
           <CardContent className="p-6">
             <div className="space-y-4">

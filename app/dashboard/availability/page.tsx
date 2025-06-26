@@ -488,23 +488,23 @@ export default function AvailabilityPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-2 py-4 sm:px-4 sm:py-8">
       {loading ? (
         <div className="flex justify-center items-center min-h-[400px]">
           <div className="animate-spin rounded-full h-12 w-12 border-2 border-t-transparent" />
         </div>
       ) : (
         <div className="space-y-6">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center">
             <div>
-              <h1 className="text-2xl font-bold text-black">Availability</h1>
-              <p className="mt-1 text-sm text-black">
+              <h1 className="text-3xl font-bold text-black">Availability</h1>
+              <p className="mt-1 text-base text-gray-600">
                 Set your available hours for meetings and events
               </p>
             </div>
-            <div className="flex space-x-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:gap-2 w-full sm:w-auto">
               <Button
-                className="btn btn-secondary"
+                className="btn btn-secondary w-full sm:w-auto"
                 variant="secondary"
                 onClick={() => setShowEventPopup(true)}
               >
@@ -512,7 +512,7 @@ export default function AvailabilityPage() {
               </Button>
               <Button
                 onClick={handleSave}
-                className="bg-purple-600 hover:bg-purple-700 text-white btn btn-primary"
+                className="bg-purple-600 hover:bg-purple-700 text-white btn btn-primary w-full sm:w-auto"
               >
                 Save Changes
               </Button>
@@ -542,8 +542,8 @@ export default function AvailabilityPage() {
                     const dayData = availability.weekly[dayIdx];
                     return (
                       <div key={day.value} className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-3">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between flex-wrap">
+                          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:space-x-3 flex-wrap">
                               <button 
                               type="button"
                               onClick={() => handleToggle(dayIdx)}
@@ -559,47 +559,47 @@ export default function AvailabilityPage() {
                                 )}
                               />
                               </button>
-                            <span className="text-sm font-medium text-gray-900">{day.name}</span>
+                            <span className="text-sm font-medium text-gray-900 break-words">{day.name}</span>
                                 </div>
                           {dayData.available && (
-                            <div className="flex items-center space-x-2">
-                              <button 
-                                type="button"
-                                onClick={() => handleCopyRanges(dayIdx)}
-                                className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200"
-                              >
-                                Copy
-                              </button>
-                              {copiedRanges && (
-                                <button
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:space-x-2 mt-2 sm:mt-0 flex-wrap">
+                                <button 
                                   type="button"
-                                  onClick={() => handlePasteRanges(dayIdx)}
-                                  className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200"
+                                  onClick={() => handleCopyRanges(dayIdx)}
+                                  className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200 w-full sm:w-auto"
                                 >
-                                  Paste
+                                  Copy
                                 </button>
-                              )}
-                            </div>
+                                {copiedRanges && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handlePasteRanges(dayIdx)}
+                                    className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200 w-full sm:w-auto"
+                                  >
+                                    Paste
+                                  </button>
+                                )}
+                              </div>
                           )}
                         </div>
 
                         {dayData.available && (
-                          <div className="ml-9 space-y-3">
+                          <div className="ml-0 sm:ml-9 space-y-3">
                             {dayData.ranges.map((range, rangeIdx) => (
-                              <div key={rangeIdx} className="flex items-center space-x-4">
-                                <div className="flex items-center space-x-2">
+                              <div key={rangeIdx} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:space-x-4">
+                                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:space-x-2 w-full sm:w-auto flex-wrap">
                                   <input
                                     type="time"
                                     value={range.start}
                                     onChange={(e) => handleRangeChange(dayIdx, rangeIdx, 'start', e.target.value)}
-                                    className="block w-32 rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
+                                    className="block w-full sm:w-32 rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
                                   />
                                   <span className="text-gray-500">to</span>
                                   <input
                                     type="time"
                                     value={range.end}
                                     onChange={(e) => handleRangeChange(dayIdx, rangeIdx, 'end', e.target.value)}
-                                    className="block w-32 rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
+                                    className="block w-full sm:w-32 rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
                                   />
                                 </div>
                                 <button
@@ -649,18 +649,18 @@ export default function AvailabilityPage() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-6">
-                  <div className="flex items-center space-x-4">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:space-x-4">
                     <input
                       type="date"
                       value={newDate}
                       onChange={(e) => setNewDate(e.target.value)}
-                      className="block w-48 rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
+                      className="block w-full sm:w-48 rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
                     />
                     <Button
                       onClick={handleAddDate}
                       disabled={!newDate}
                       variant="secondary"
-                      className='btn btn-secondary'
+                      className='btn btn-secondary w-full sm:w-auto'
                       >
                       Add Date
                     </Button>
@@ -668,12 +668,12 @@ export default function AvailabilityPage() {
 
                   {availability.date_specific.map((dateData, dateIdx) => (
                     <div key={dateIdx} className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-medium text-gray-900">{dateData.date}</h3>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <h3 className="text-xl font-semibold text-gray-900 break-words">{dateData.date}</h3>
                         <button
                           type="button"
                           onClick={() => handleRemoveDate(dateIdx)}
-                          className="text-gray-400 hover:text-gray-500"
+                          className="text-gray-400 hover:text-gray-500 self-start sm:self-auto"
                         >
                           <svg
                             className="h-5 w-5"
@@ -692,28 +692,28 @@ export default function AvailabilityPage() {
                         </button>
                     </div>
 
-                      <div className="ml-4 space-y-3">
+                      <div className="ml-0 sm:ml-4 space-y-3">
                         {dateData.ranges.map((range, rangeIdx) => (
-                          <div key={rangeIdx} className="flex items-center space-x-4">
-                            <div className="flex items-center space-x-2">
+                          <div key={rangeIdx} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:space-x-4">
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:space-x-2 w-full sm:w-auto">
                               <input
                                 type="time"
                                 value={range.start}
                                 onChange={(e) => handleDateRangeChange(dateIdx, rangeIdx, 'start', e.target.value)}
-                                className="block w-32 rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
+                                className="block w-full sm:w-32 rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
                               />
                               <span className="text-gray-500">to</span>
                               <input
                                 type="time"
                                 value={range.end}
                                 onChange={(e) => handleDateRangeChange(dateIdx, rangeIdx, 'end', e.target.value)}
-                                className="block w-32 rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
+                                className="block w-full sm:w-32 rounded-md border-gray-300 shadow-sm focus:border-purple-500 focus:ring-purple-500 sm:text-sm"
                               />
                             </div>
                             <button
                               type="button"
                               onClick={() => handleRemoveDateRange(dateIdx, rangeIdx)}
-                              className="text-gray-400 hover:text-gray-500"
+                              className="text-gray-400 hover:text-gray-500 self-start sm:self-auto"
                             >
                               <svg
                                 className="h-5 w-5"
@@ -735,7 +735,7 @@ export default function AvailabilityPage() {
                         <button
                           type="button"
                           onClick={() => handleAddDateRange(dateIdx)}
-                          className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200"
+                          className="font-medium text-[#669999] hover:text-[#00223E] transition-colors duration-200 w-full sm:w-auto"
                         >
                           + Add another time slot
                         </button>

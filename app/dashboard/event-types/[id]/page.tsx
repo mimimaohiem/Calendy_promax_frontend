@@ -1022,7 +1022,10 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
 
       {showGooglePopup && (
         <GoogleLinkPopup
-          onClose={() => setShowGooglePopup(false)}
+          onClose={() => {
+            setShowGooglePopup(false);
+            setFormData(prev => ({ ...prev, location: 'offline' }));
+          }}
           onSuccess={() => {
             setShowGooglePopup(false);
           }}
