@@ -401,7 +401,7 @@ export const liblinkApi = {
     const response = await api.get('/liblink');
     return response.data;
   },
-  updateLiblink: async (data: { about?: string; social_links?: any; schedule?: any; events?: any; template?: number }) => {
+  updateLiblink: async (data: { about?: string; social_links?: any; schedule?: any; events?: any; template?: number; background?: string }) => {
     const response = await api.post('/liblink', data);
     return response.data;
   },

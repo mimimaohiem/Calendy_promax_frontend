@@ -20,6 +20,7 @@ interface LiblinkData {
   events: any[];
   slug?: string;
   template?: number;
+  background?: string;
 }
 
 export default function LiblinkPage() {
@@ -39,6 +40,7 @@ export default function LiblinkPage() {
   const [selectedOneToOneEvent, setSelectedOneToOneEvent] = useState<number | null>(null);
   const [oneToOneAvailability, setOneToOneAvailability] = useState<any>(null);
   const [template, setTemplate] = useState<number>(1);
+  const [background, setBackground] = useState<string>('');
   const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
   
   // Calendar logic (reuse from event-types)
@@ -155,6 +157,7 @@ export default function LiblinkPage() {
           facebook: data.data.social_links?.facebook || "",
         });
         setTemplate(data.data.template || 1);
+        setBackground(data.data.background || "");
       }
     } catch (e) {
     //   setError("Failed to load Liblink data");
@@ -223,6 +226,7 @@ export default function LiblinkPage() {
         social_links: socialLinks,
         events,
         template,
+        background,
       });
       if (data.status === "success") {
         setLiblink(data.data);
@@ -258,6 +262,7 @@ export default function LiblinkPage() {
     ...liblink,
     about,
     social_links: socialLinks,
+    background,
   };
 
   // Xác định trạng thái loading cho review
@@ -360,6 +365,31 @@ export default function LiblinkPage() {
               ))}
             </div>
           </div>
+          {template === 3 && (
+            <div className="mb-6">
+              <h3 className="font-semibold text-lg mb-2">Background (Template 3 only)</h3>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { id: 'template_3_primary.gif', name: 'Animated Primary', preview: '/images/template_3_primary.gif' },
+                  { id: 'template_3.gif', name: 'Animated Secondary', preview: '/images/template_3.gif' },
+                  { id: 'background_web.jpg', name: 'Static Web', preview: '/images/background_web.jpg' },
+                  { id: 'background_web_primary.jpg', name: 'Static Primary', preview: '/images/background_web_primary.jpg' },
+                ].map((bg) => (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    onClick={() => setBackground(bg.id)}
+                    className={`relative p-2 rounded-lg border-2 transition-all ${
+                      background === bg.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                  >
+                    <div className="aspect-video bg-cover bg-center rounded mb-2" style={{ backgroundImage: `url(${bg.preview})` }} />
+                    <div className="text-sm font-medium text-center">{bg.name}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {error && <div className="text-red-500 mb-2">{error}</div>}
           {/* Hiển thị link public liblink nếu có slug */}
           {liblink?.slug && (
@@ -587,7 +617,10 @@ export default function LiblinkPage() {
                 // Minimal template with animated background
                 <div className="relative rounded-2xl shadow-lg p-6 flex flex-col items-center text-center min-h-[500px] overflow-hidden">
                   {/* Animated GIF background */}
-                  <div className="absolute inset-0 pointer-events-none select-none z-0" style={{background: 'url(/images/template_3_primary.gif) center/cover', opacity: 0.18}} />
+                  <div className="absolute inset-0 pointer-events-none select-none z-0" style={{
+                    background: `url(/images/${previewData.background || 'template_3_primary.gif'}) center/cover`, 
+                    opacity: 0.18
+                  }} />
                   <div className="relative z-10 flex flex-col items-center gap-2 w-full">
                     <div className="rounded-full bg-white shadow-lg p-2 mb-2">
                       {user?.avatar ? (
