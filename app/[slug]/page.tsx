@@ -345,7 +345,11 @@ export default function LiblinkPublicPage() {
       {template === 3 && (
         <div className="relative w-full max-w-2xl flex flex-col items-center text-center min-h-[500px] py-8 px-2 rounded-2xl overflow-hidden shadow-lg bg-white/80">
           {/* Animated GIF background */}
-          <div className="absolute inset-0 pointer-events-none select-none z-0" style={{background: 'url(/images/template_3_primary.gif) center/cover', opacity: 0.18, borderRadius: '1rem'}} />
+          <div className="absolute inset-0 pointer-events-none select-none z-0" style={{
+            background: `url(/images/${liblink.background || 'template_3_primary.gif'}) center/cover`, 
+            opacity: 0.18, 
+            borderRadius: '1rem'
+          }} />
           <div className="relative z-10 flex flex-col items-center gap-2 w-full">
             <div className="rounded-full bg-white shadow-lg p-2 mb-2">
               {user?.avatar ? (
