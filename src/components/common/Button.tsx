@@ -14,7 +14,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     
     const variants = {
       primary: 'bg-gradient-to-r from-[#FFFAAB] via-[#00223E] via-[#FFC46C] via-[#B55534] to-[#669999] text-white shadow-sm hover:brightness-110 focus:ring-[#A259FF] hover:shadow-md',
-      secondary: 'bg-gray-100/80 backdrop-blur-md text-gray-800 hover:bg-gray-200/80 focus:ring-gray-400',
+      secondary: 'bg-gray-100/80 backdrop-blur-md text-black-800 hover:bg-gray-200/80 focus:ring-gray-400',
       outline: 'bg-gradient-to-r from-[#00223E] via-[#00223E] via-[#FFC46C] via-[#B55534] to-[#669999] text-white shadow-sm hover:brightness-110 focus:ring-[#669999] hover:shadow-md',
     };
 

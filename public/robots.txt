@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /_next/static/
+Allow: /favicon.ico
