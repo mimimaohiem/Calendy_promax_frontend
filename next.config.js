@@ -4,7 +4,6 @@ const nextConfig = {
     domains: ['localhost'],
     unoptimized: true,
   },
-  // Thêm cấu hình để cho phép truy cập static files
   async headers() {
     return [
       {
@@ -50,10 +49,6 @@ const nextConfig = {
             type: 'host',
             value: 'www.liblot.com',
           },
-          {
-            type: 'protocol',
-            value: 'http',
-          },
         ],
         destination: 'https://www.liblot.com/:path*',
         permanent: true,
@@ -64,10 +59,6 @@ const nextConfig = {
           {
             type: 'host',
             value: 'liblot.com',
-          },
-          {
-            type: 'protocol',
-            value: 'http',
           },
         ],
         destination: 'https://www.liblot.com/:path*',
