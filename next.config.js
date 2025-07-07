@@ -32,6 +32,47 @@ const nextConfig = {
         destination: 'https://www.liblot.com/:path*',
         permanent: true, 
       },
+      {
+        source: '/:path*',
+        has: [
+          {
+            type: 'host',
+            value: 'liblot.com',
+          },
+        ],
+        destination: 'https://www.liblot.com/:path*',
+        permanent: true,
+      },
+      {
+        source: '/:path*',
+        has: [
+          {
+            type: 'host',
+            value: 'www.liblot.com',
+          },
+          {
+            type: 'protocol',
+            value: 'http',
+          },
+        ],
+        destination: 'https://www.liblot.com/:path*',
+        permanent: true,
+      },
+      {
+        source: '/:path*',
+        has: [
+          {
+            type: 'host',
+            value: 'liblot.com',
+          },
+          {
+            type: 'protocol',
+            value: 'http',
+          },
+        ],
+        destination: 'https://www.liblot.com/:path*',
+        permanent: true,
+      },
     ];
   },
 };
