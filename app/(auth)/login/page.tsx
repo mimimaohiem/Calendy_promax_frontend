@@ -97,7 +97,7 @@ export default function LoginPage() {
   return (
     <>
       <Head>
-        <link rel="canonical" href="https://www.liblot.com/login" />
+        <link rel="canonical" href="https://liblot.com/login" />
       </Head>
       <div 
         className="min-h-screen flex flex-col lg:flex-row bg-cover bg-center"

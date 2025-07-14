@@ -28,7 +28,7 @@ const nextConfig = {
             value: 'calendy-promax-frontend-git-main-dannys-projects-1f72fd66.vercel.app',
           },
         ],
-        destination: 'https://www.liblot.com/:path*',
+        destination: 'https://liblot.com/:path*',
         permanent: true, 
       },
       {
@@ -36,10 +36,10 @@ const nextConfig = {
         has: [
           {
             type: 'host',
-            value: 'liblot.com',
+            value: 'www.liblot.com',
           },
         ],
-        destination: 'https://www.liblot.com/:path*',
+        destination: 'https://liblot.com/:path*',
         permanent: true,
       },
     ];
