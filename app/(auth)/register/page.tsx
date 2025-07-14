@@ -117,7 +117,7 @@ export default function RegisterPage() {
   return (
     <>
       <Head>
-        <link rel="canonical" href="https://www.liblot.com/register" />
+        <link rel="canonical" href="https://liblot.com/register" />
       </Head>
       <div className="min-h-screen flex">
         {/* Left side - Image with gradient overlay */}
