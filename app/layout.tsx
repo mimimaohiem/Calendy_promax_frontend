@@ -4,8 +4,51 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { Toaster } from 'react-hot-toast';
 
 export const metadata: Metadata = {
-  title: "Liblot",
-  description: "Modern scheduling platform for everyone",
+  title: {
+    default: "Liblot - Modern Scheduling Platform",
+    template: "%s | Liblot"
+  },
+  description: "Liblot is a modern scheduling platform that connects people through real-time booking and seamless calendar integration. Book appointments, manage your time, and connect with others effortlessly.",
+  keywords: ["scheduling", "booking", "calendar", "appointments", "meetings", "Google Calendar", "time management"],
+  authors: [{ name: "Liblot Team" }],
+  creator: "Liblot",
+  publisher: "Liblot",
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
+  metadataBase: new URL('https://liblot.com'),
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: 'https://liblot.com',
+    title: 'Liblot - Modern Scheduling Platform',
+    description: 'Connect people through real-time booking and seamless calendar integration.',
+    siteName: 'Liblot',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Liblot - Modern Scheduling Platform',
+    description: 'Connect people through real-time booking and seamless calendar integration.',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  verification: {
+    google: 'YOUR_GOOGLE_VERIFICATION_CODE_HERE', // Thay bằng code từ Google Search Console
+  },
 };
 
 export default function RootLayout({
