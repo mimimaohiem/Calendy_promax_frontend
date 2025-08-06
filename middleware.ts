@@ -18,7 +18,7 @@ const publicPaths = [
   '/landing',
   '/liblink',
   '/about',
-  '/help'
+  '/help',
 ];
 
 export function middleware(request: NextRequest) {
