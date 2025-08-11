@@ -19,9 +19,6 @@ export const metadata: Metadata = {
     telephone: false,
   },
   metadataBase: new URL('https://liblot.com'),
-  alternates: {
-    canonical: '/',
-  },
   openGraph: {
     type: 'website',
     locale: 'en_US',
