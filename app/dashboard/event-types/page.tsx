@@ -69,10 +69,12 @@ export default function EventTypesPage() {
   };
 
   return (
+      
+
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-black">Liblink</h1>
+          <h1 className="text-3xl font-bold text-black">Events</h1>
           <p className="mt-2 text-base text-gray-600">
             Create and manage your booking links
           </p>
@@ -105,8 +107,8 @@ export default function EventTypesPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
                 </svg>
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">No Liblink yet</h3>
-              <p className="text-base text-gray-600 mb-6">Create your first Liblink to start accepting bookings</p>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">No event yet</h3>
+              <p className="text-base text-gray-600 mb-6">Create your first Event to start accepting bookings</p>
               <Button 
                 onClick={handleCreateClick}
                 className="btn btn-primary"
