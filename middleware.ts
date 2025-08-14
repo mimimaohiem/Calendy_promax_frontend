@@ -17,7 +17,7 @@ const publicPaths = [
   '/privacy-policy',
   '/landing',
   '/liblink',
-  '/event',
+  '/event/',
   '/about',
   '/help',
 ];
