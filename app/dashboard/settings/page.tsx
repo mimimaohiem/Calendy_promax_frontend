@@ -14,6 +14,7 @@ export default function SettingsPage() {
   console.log('SettingsPage: Initializing component. User from AuthContext:', user);
   const [name, setName] = useState(user?.name || '');
   const [jobs, setJobs] = useState(user?.jobs || '');
+  const [userName, setUserName] = useState(user?.user_name || '');
   const [avatar, setAvatar] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(user?.avatar ? `${process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '')}/assets/uploads/users/avatars/${user.avatar}` : null);
   const [loading, setLoading] = useState(false);
@@ -31,6 +32,7 @@ export default function SettingsPage() {
     if (user) {
       setName(user.name || '');
       setJobs(user.jobs || '');
+      setUserName(user.user_name || '');
       setPreviewUrl(user.avatar ? `${apiUrl}/assets/uploads/users/avatars/${user.avatar}` : null);
       setAuthProviders(user.auth_providers || []);
     }
@@ -137,6 +139,7 @@ export default function SettingsPage() {
       const formData = new FormData();
       formData.append('name', name);
       formData.append('jobs', jobs);
+      formData.append('user_name', userName);
       
       if (avatar) {
         formData.append('avatar', avatar);
@@ -183,6 +186,8 @@ export default function SettingsPage() {
 
   if (loading || authLoading) {
     return (
+      
+
       <div className="flex h-[50vh] items-center justify-center">
         <Loading size="lg" />
       </div>
@@ -294,6 +299,25 @@ export default function SettingsPage() {
                     className="input"
                     readOnly
                   />
+                </div>
+
+                {/* Username */}
+                <div>
+                  <label htmlFor="userName" className="block text-sm font-medium text-gray-700 mb-1">
+                    Username
+                  </label>
+                  <input
+                    type="text"
+                    id="userName"
+                    value={userName}
+                    onChange={(e) => setUserName(e.target.value)}
+                    placeholder={user?.user_name}
+                    className="input"
+                    required
+                  />
+                  <p className="mt-1 text-sm text-gray-500">
+                    This will be used to create your unique profile URL
+                  </p>
                 </div>
 
                 {/* Save Button */}

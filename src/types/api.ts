@@ -13,6 +13,7 @@ export interface User {
   email: string;
   avatar?: string;
   jobs?: string;
+  user_name?: string;
   profile_completed?: boolean;
   google_id?: string;
   auth_providers?: AuthProvider[];

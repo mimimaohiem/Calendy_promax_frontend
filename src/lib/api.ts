@@ -235,6 +235,16 @@ export const authApi = {
       throw error;
     }
   },
+
+  checkUsername: async (userName: string) => {
+    try {
+      const response = await api.post('/profile/check-username', { user_name: userName });
+      return response.data;
+    } catch (error) {
+      console.error('Error checking username:', error);
+      throw error;
+    }
+  },
 };
 
 // Event Type API
