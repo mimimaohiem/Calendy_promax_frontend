@@ -31,12 +31,15 @@ export default function ProfileCompletionModal({ isOpen, onClose }: ProfileCompl
     const { user, updateUser } = useAuth();
     const [selectedJob, setSelectedJob] = useState(user?.jobs || '');
     const [otherJob, setOtherJob] = useState('');
+    const [userName, setUserName] = useState(user?.user_name || '');
     const [avatar, setAvatar] = useState<File | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(
         user?.avatar ? `${process.env.NEXT_PUBLIC_API_URL}/assets/uploads/users/avatars/${user.avatar}` : null
     );
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [usernameError, setUsernameError] = useState<string | null>(null);
+    const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -100,6 +103,52 @@ export default function ProfileCompletionModal({ isOpen, onClose }: ProfileCompl
         }
     };
 
+    const checkUsername = async (username: string) => {
+        if (!username || username.length < 3) {
+            setUsernameError('Username must be at least 3 characters long');
+            setUsernameAvailable(false);
+            return;
+        }
+
+        if (!/^[a-zA-Z0-9_-]+$/.test(username)) {
+            setUsernameError('Username can only contain letters, numbers, hyphens, and underscores');
+            setUsernameAvailable(false);
+            return;
+        }
+
+        try {
+            const response = await authApi.checkUsername(username);
+            if (response.status === 'success') {
+                if (response.data.available) {
+                    setUsernameError(null);
+                    setUsernameAvailable(true);
+                } else {
+                    setUsernameError('Username already taken');
+                    setUsernameAvailable(false);
+                }
+            }
+        } catch (error: any) {
+            setUsernameError('Error checking username availability');
+            setUsernameAvailable(false);
+        }
+    };
+
+    const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        setUserName(value);
+        setUsernameError(null);
+        setUsernameAvailable(null);
+        
+        if (value.length >= 3) {
+            // Debounce the API call
+            const timeoutId = setTimeout(() => {
+                checkUsername(value);
+            }, 500);
+            
+            return () => clearTimeout(timeoutId);
+        }
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
@@ -110,6 +159,7 @@ export default function ProfileCompletionModal({ isOpen, onClose }: ProfileCompl
             // If "Other" is selected, use the custom job input
             const jobValue = selectedJob === 'Other' ? otherJob : selectedJob;
             formData.append('jobs', jobValue);
+            formData.append('user_name', userName);
             
             if (avatar) {
                 // Ensure the file is properly named and has the correct type
@@ -191,6 +241,33 @@ export default function ProfileCompletionModal({ isOpen, onClose }: ProfileCompl
                             )}
                         </div>
 
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700">
+                                Username
+                            </label>
+                            <input
+                                type="text"
+                                value={userName}
+                                onChange={handleUsernameChange}
+                                placeholder="Enter your unique username"
+                                className={`mt-1 block w-full rounded-md shadow-sm focus:ring-indigo-500 sm:text-sm ${
+                                    usernameError ? 'border-red-300 focus:border-red-500' : 
+                                    usernameAvailable ? 'border-green-300 focus:border-green-500' : 
+                                    'border-gray-300 focus:border-indigo-500'
+                                }`}
+                                required
+                            />
+                            {usernameError && (
+                                <p className="mt-1 text-xs text-red-500">{usernameError}</p>
+                            )}
+                            {usernameAvailable && (
+                                <p className="mt-1 text-xs text-green-500">✓ Username available</p>
+                            )}
+                            <p className="mt-1 text-xs text-gray-500">
+                                This will be used to create your unique profile URL
+                            </p>
+                        </div>
+
                         {/* <div>
                             <label className="block text-sm font-medium text-gray-700">
                                 Profile Picture
@@ -242,7 +319,7 @@ export default function ProfileCompletionModal({ isOpen, onClose }: ProfileCompl
                             )}
                             <button
                                 type="submit"
-                                disabled={loading || (selectedJob === 'Other' && !otherJob)}
+                                disabled={loading || (selectedJob === 'Other' && !otherJob) || !userName || !usernameAvailable}
                                 className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
                             >
                                 {loading ? 'Saving...' : 'Save Profile'}
