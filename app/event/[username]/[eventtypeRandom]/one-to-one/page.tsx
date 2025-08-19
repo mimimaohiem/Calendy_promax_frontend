@@ -66,7 +66,7 @@ const Modal = ({ isOpen, onClose, title, message, type }: ModalProps) => {
         <div className="text-gray-600 mb-6">{message}</div>
         <div className="flex justify-end">
           <Button
-            variant={type === 'success' ? 'primary' : 'secondary'}
+            variant={type === 'success' ? 'secondary' : 'secondary'}
             onClick={onClose}
           >
             Close
