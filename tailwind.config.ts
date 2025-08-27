@@ -24,7 +24,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['Neue Montreal', 'sans-serif'],
+        sans: ['var(--font-sans)', 'sans-serif'],
       },
     },
   },
