@@ -47,7 +47,7 @@ export default function AboutPage() {
         <p className="mb-2">Ready to experience the future of scheduling? <Link href="/register" className="text-blue-600 underline">Sign up today</Link> and start connecting with people in a whole new way.</p>
       </section>
       <section className="mt-8 text-center">
-        <p>Have questions? <Link href="mailto:hello@liblot.com" className="text-blue-600 underline">Contact us</Link> or visit our <Link href="/help" className="text-blue-600 underline">Help Center</Link>.</p>
+        <p>Have questions? <Link href="mailto:hello@ciph.co" className="text-blue-600 underline">Contact us</Link> or visit our <Link href="/help" className="text-blue-600 underline">Help Center</Link>.</p>
       </section>
     </div>
   );

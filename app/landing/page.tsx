@@ -98,14 +98,14 @@ export default function LandingPage() {
 
         {/* Footer Info (bg-gray-50 full width) */}
         <footer className="w-full text-center bg-gray-50 text-gray-500 text-sm py-6 px-2 md:py-8 md:px-0 border-t border-gray-200">
-          <div className="mb-2">Liblot © 2025</div>
+          <div className="mb-2">Liblot © 2025 · Powered by CIPH</div>
           <div className="mb-2">
             <Link href="" className="hover:underline">About</Link> ·
             <Link href="/terms-of-service" className="hover:underline">Terms</Link> ·
             <Link href="/privacy-policy" className="hover:underline">Privacy</Link> ·
             <Link href="" className="hover:underline">Help</Link>
           </div>
-          <div className="mb-2">Contact: <a href="mailto:hello@liblot.com" className="hover:underline">hello@liblot.com</a></div>
+          <div className="mb-2">Contact: <a href="mailto:hello@ciph.co" className="hover:underline">hello@ciph.co</a></div>
           <div>Social: IG · TikTok · Threads</div>
         </footer>
       </div>

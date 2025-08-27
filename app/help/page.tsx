@@ -58,7 +58,7 @@ export default function HelpPage() {
         <h2 className="text-xl font-semibold mb-2">Contact Support</h2>
         <p className="mb-2">Need more help? Our support team is here to assist you:</p>
         <ul className="list-disc pl-6 space-y-1 text-gray-800">
-          <li>Email: <Link href="mailto:hello@liblot.com" className="text-blue-600 underline">hello@liblot.com</Link></li>
+          <li>Email: <Link href="mailto:hello@ciph.co" className="text-blue-600 underline">hello@ciph.co</Link></li>
           <li>Response time: Within 24 hours</li>
           <li>Available: Monday to Friday, 9 AM - 6 PM EST</li>
         </ul>
@@ -71,7 +71,7 @@ export default function HelpPage() {
         </ul>
       </section>
       <section className="mt-8 text-center">
-        <p>Can't find what you're looking for? <Link href="mailto:hello@liblot.com" className="text-blue-600 underline">Send us a message</Link> and we'll get back to you as soon as possible.</p>
+        <p>Can't find what you're looking for? <Link href="mailto:hello@ciph.co" className="text-blue-600 underline">Send us a message</Link> and we'll get back to you as soon as possible.</p>
       </section>
     </div>
   );
