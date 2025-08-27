@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Raleway } from 'next/font/google'
 import { AuthProvider } from "@/contexts/AuthContext";
 import { Toaster } from 'react-hot-toast';
 
@@ -48,13 +49,21 @@ export const metadata: Metadata = {
   },
 };
 
+const raleway = Raleway({
+  subsets: ['latin'],
+  variable: '--font-sans',
+  display: 'swap',
+  weight: ['300','400','500','700'],
+  style: ['normal','italic']
+})
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full">
+    <html lang="en" className={`h-full ${raleway.variable}`}>
       <body className={`font-sans antialiased min-h-full`}>
         {/* Background overlay */}
         <div aria-hidden="true" className="fixed inset-0 -z-10 w-full h-full bg-cover bg-center" style={{backgroundImage: "url('/images/background_dashboard.png')"}} />
