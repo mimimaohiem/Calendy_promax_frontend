@@ -6,7 +6,7 @@ import { Toaster } from 'react-hot-toast';
 
 export const metadata: Metadata = {
   title: {
-    default: "Liblot - Modern Scheduling Platform",
+    default: "Liblot - Social Presence Platform",
     template: "%s | Liblot"
   },
   description: "Liblot is a modern scheduling platform that connects people through real-time booking and seamless calendar integration. Book appointments, manage your time, and connect with others effortlessly.",
@@ -24,13 +24,13 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: 'https://liblot.com',
-    title: 'Liblot - Modern Scheduling Platform',
+    title: 'Liblot - Social Presence Platform',
     description: 'Connect people through real-time booking and seamless calendar integration.',
     siteName: 'Liblot',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Liblot - Modern Scheduling Platform',
+    title: 'Liblot - Social Presence Platform',
     description: 'Connect people through real-time booking and seamless calendar integration.',
   },
   robots: {

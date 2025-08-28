@@ -867,6 +867,14 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                     <option value={30}>30 minutes</option>
                     <option value={45}>45 minutes</option>
                     <option value={60}>60 minutes</option>
+                    {formData.location === 'offline' && (
+                      <>
+                        <option value={120}>120 minutes (2 hours)</option>
+                        <option value={180}>180 minutes (3 hours)</option>
+                        <option value={240}>240 minutes (4 hours)</option>
+                        <option value={300}>300 minutes (5 hours)</option>
+                      </>
+                    )}
                   </select>
                 </div>
               </CardContent>
