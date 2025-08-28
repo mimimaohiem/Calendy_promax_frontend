@@ -2,11 +2,11 @@ import React from "react";
 import Link from "next/link";
 
 export const metadata = {
-  title: "About Liblot - Modern Scheduling Platform",
+  title: "About Liblot - Social Presence Platform",
   description: "Learn about Liblot, a modern scheduling platform that connects people through real-time booking and seamless calendar integration. Discover our mission, values, and commitment to human connection.",
   keywords: "scheduling platform, booking system, calendar integration, Google Calendar, appointment booking",
   openGraph: {
-    title: "About Liblot - Modern Scheduling Platform",
+    title: "About Liblot - Social Presence Platform",
     description: "Learn about Liblot, a modern scheduling platform that connects people through real-time booking and seamless calendar integration.",
     type: "website",
     url: "https://liblot.com/about",
