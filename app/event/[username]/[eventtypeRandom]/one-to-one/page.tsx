@@ -96,7 +96,7 @@ export default function OneToOneBookingPage() {
   const [availableTimeSlots, setAvailableTimeSlots] = useState<TimeSlot[]>([]);
   const loadingRef = useRef(false);
   const isFirstRender = useRef(true);
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
   const [formData, setFormData] = useState<BookingFormData>({
     booker_name: '',
     booker_email: '',

@@ -19,7 +19,7 @@ export default function RatingPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState('');
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
 
     useEffect(() => {
         loadBookingDetails();
