@@ -32,7 +32,7 @@ export default function BookingDetailsPage() {
   const [rating, setRating] = useState<Rating | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
   useEffect(() => {
     loadBookingDetails();
   }, []);

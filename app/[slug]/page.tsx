@@ -16,7 +16,7 @@ export default function LiblinkPublicPage() {
   const [error, setError] = useState("");
   const [oneToOneEvent, setOneToOneEvent] = useState<any>(null);
   const [oneToOneAvailability, setOneToOneAvailability] = useState<any>(null);
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
 
   useEffect(() => {
     fetchLiblink();

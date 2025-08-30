@@ -41,7 +41,7 @@ export default function LiblinkPage() {
   const [oneToOneAvailability, setOneToOneAvailability] = useState<any>(null);
   const [template, setTemplate] = useState<number>(1);
   const [background, setBackground] = useState<string>('');
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
   
   // Calendar logic (reuse from event-types)
   const [currentMonth, setCurrentMonth] = useState(new Date());
