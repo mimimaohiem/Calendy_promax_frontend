@@ -415,7 +415,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
       setError('Please select a valid image file (PNG, JPG, or JPEG)');
       return;
     }
-    // Always resize to max 800px
+    // Always resize to max 800px width while maintaining 9:16 ratio
     let processedFile = file;
     try {
       processedFile = await imageCompression(file, {
@@ -427,15 +427,71 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
       setError('Image compression failed');
       return;
     }
-    // Check width/height after compression
+    // Auto-crop to 9:16 portrait and create PNG
     const img = new window.Image();
     img.onload = () => {
-      if (img.width > 800 || img.height > 800) {
-        setError('Image dimensions must be less than 800x800px');
+      // Determine crop rectangle to achieve 9:16 portrait ratio
+      const desiredRatio = 9 / 16; // width / height for portrait
+      const imgRatio = img.width / img.height;
+
+      let cropWidth = img.width;
+      let cropHeight = img.height;
+
+      if (imgRatio > desiredRatio) {
+        // Image is too wide → limit width
+        cropHeight = img.height;
+        cropWidth = Math.round(cropHeight * desiredRatio);
+      } else {
+        // Image is too tall → limit height
+        cropWidth = img.width;
+        cropHeight = Math.round(cropWidth * (16 / 9));
+      }
+
+      const cropX = Math.max(0, Math.floor((img.width - cropWidth) / 2));
+      const cropY = Math.max(0, Math.floor((img.height - cropHeight) / 2));
+
+      // Target dimensions (max width 800, keep 9:16)
+      const targetWidth = Math.min(800, cropWidth);
+      const targetHeight = Math.round(targetWidth * (16 / 9));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        setError('Failed to process image');
         return;
       }
-      setFormData(prev => ({ ...prev, banner: processedFile }));
-      setPreviewUrl(URL.createObjectURL(processedFile));
+
+      ctx.drawImage(
+        img,
+        cropX,
+        cropY,
+        cropWidth,
+        cropHeight,
+        0,
+        0,
+        targetWidth,
+        targetHeight
+      );
+
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) {
+            setError('Failed to export image');
+            return;
+          }
+          // Create PNG file
+          const pngFile = new File([blob], 'banner.png', {
+            type: 'image/png',
+            lastModified: new Date().getTime(),
+          });
+          setFormData((prev) => ({ ...prev, banner: pngFile }));
+          setPreviewUrl(canvas.toDataURL('image/png'));
+        },
+        'image/png',
+        0.92
+      );
     };
     img.onerror = () => setError('Invalid image file');
     img.src = URL.createObjectURL(processedFile);
@@ -443,7 +499,9 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
 
   // Cleanup preview URL when component unmounts
   useEffect(() => {
-    return () => {
+    return (
+      
+) => {
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
       }
@@ -581,13 +639,24 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
       <div className="flex-1 flex flex-col md:flex-row gap-8 px-8 py-8 max-w-7xl mx-auto w-full">
         {/* Left: Preview */}
         <div className="w-full md:w-2/3 lg:w-3/5">
-          <div className="bg-white rounded-lg shadow p-0 md:p-0 border">
-            <div className="bg-[#669999] text-white text-sm px-4 py-2 rounded-t-lg">
-              This is a preview. To book an event, share the link with your invitees.
-            </div>
-            <div className="flex flex-col md:flex-row">
-              {/* Event Info */}
-              <div className="flex-1 p-6 border-r border-gray-100 overflow-hidden">
+                      <div className="bg-white rounded-lg shadow p-0 md:p-0 border">
+              <div className="bg-[#669999] text-white text-sm px-4 py-2 rounded-t-lg">
+                This is a preview. To book an event, share the link with your invitees.
+              </div>
+              <div className="flex flex-col md:flex-row">
+                {/* Event Info */}
+                <div className="flex-1 p-6 border-r border-gray-100 overflow-hidden">
+                  {/* Banner Image */}
+                  {(previewUrl || currentBannerUrl) && (
+                    <div className="mb-4 flex justify-center">
+                      <img 
+                        src={previewUrl || currentBannerUrl || ''} 
+                        alt="Event banner" 
+                        className="w-full max-w-sm rounded-lg shadow-sm object-cover"
+                        style={{ aspectRatio: '9/16' }}
+                      />
+                    </div>
+                  )}
                 <div className="mb-4">
                   <div className="text-gray-700 font-medium">{user?.name || 'Loading...'}</div>
                   <div className="text-2xl font-bold mt-1 break-words">{formData.name || 'New Meeting'}</div>
@@ -811,7 +880,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                   <label htmlFor="banner" className="block text-sm font-medium text-gray-700">
                     Banner Image 
                     <span className="text-xs text-gray-500 ml-1">
-                      (square photo recommended)
+                      (9:16 portrait ratio recommended)
                     </span>
                   </label>
                   <input
@@ -837,7 +906,8 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                           <img 
                             src={previewUrl || currentBannerUrl || ''} 
                             alt="Banner preview" 
-                            className="max-w-xs rounded-lg shadow-sm"
+                            className="max-w-xs rounded-lg shadow-sm object-cover"
+                            style={{ aspectRatio: '9/16' }}
                           />
                         </div>
                       )}
