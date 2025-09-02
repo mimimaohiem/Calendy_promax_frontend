@@ -123,6 +123,13 @@ export default function EventTypesPage() {
                   <CardHeader>
                     <CardTitle className="text-xl font-semibold text-gray-900 group-hover:text-[#00223E] transition-colors duration-200">
                       {eventType.name}
+                      
+                      {eventType.status == true && (
+                        <span className="text-sm text-gray-600"> (Active)</span>
+                      )}
+                      {eventType.status == false && (
+                        <span className="text-sm text-gray-600"> (Inactive)</span>
+                      )}
                     </CardTitle>
                     <CardDescription className="mt-2">
                       <div className="flex items-center space-x-2 text-sm text-gray-600">

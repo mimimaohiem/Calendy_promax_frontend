@@ -1,4 +1,4 @@
- 'use client';
+'use client';
 
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -55,6 +55,8 @@ const Modal = ({ isOpen, onClose, title, message, type }: ModalProps) => {
   if (!isOpen) return null;
 
   return (
+      
+
     <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50">
       <div className="bg-white rounded-xl shadow-xl p-6 max-w-md w-full mx-4">
         <div className={cn(
@@ -96,7 +98,7 @@ export default function OneToOneBookingPage() {
   const [availableTimeSlots, setAvailableTimeSlots] = useState<TimeSlot[]>([]);
   const loadingRef = useRef(false);
   const isFirstRender = useRef(true);
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
   const [formData, setFormData] = useState<BookingFormData>({
     booker_name: '',
     booker_email: '',
@@ -544,7 +546,7 @@ export default function OneToOneBookingPage() {
                     <img 
                       src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
                       alt="Event banner"
-                      className="w-full h-full object-cover rounded-lg"
+                      className="w-full h-full object-contain rounded-lg"
                     />
                   </div>
                 </div>

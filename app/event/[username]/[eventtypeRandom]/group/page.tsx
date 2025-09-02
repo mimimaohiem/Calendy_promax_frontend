@@ -1,4 +1,4 @@
- 'use client';
+'use client';
 
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -66,6 +66,8 @@ const Modal = ({ isOpen, onClose, title, message, type }: ModalProps) => {
   if (!isOpen) return null;
 
   return (
+      
+
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
         <div className={cn(
@@ -104,7 +106,7 @@ export default function GroupBookingPage() {
   const [availableTimeSlots, setAvailableTimeSlots] = useState<TimeSlot[]>([]);
   const loadingRef = useRef(false);
   const isFirstRender = useRef(true);
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
   const [formData, setFormData] = useState<BookingFormData>({
     booker_name: '',
     booker_email: '',
@@ -646,7 +648,7 @@ export default function GroupBookingPage() {
                       <img 
                         src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
                         alt="Event banner"
-                        className="w-full h-full object-cover rounded-lg mx-auto"
+                        className="w-full h-full object-contain rounded-lg mx-auto"
                       />
                     </div>
                   </div>
@@ -723,6 +725,53 @@ export default function GroupBookingPage() {
                   <p className="text-gray-700 mt-1 overflow-y-auto break-words whitespace-pre-wrap">{eventType.description}</p>
                 </div>
               )}
+              <div>
+                <h3 className="font-medium">Available Spots</h3>
+                <p className="text-gray-700 mt-1">
+                  {Math.max(0, (eventType.max_participants || 0) - bookings.length)} of {eventType.max_participants || 0} spots remaining
+                </p>
+                <div className="mt-2">
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className={cn(
+                        "h-2 rounded-full transition-all duration-300",
+                        (eventType.max_participants || 0) - bookings.length <= 2 
+                          ? "bg-red-500" 
+                          : (eventType.max_participants || 0) - bookings.length <= 5 
+                            ? "bg-yellow-500" 
+                            : "bg-blue-600"
+                      )}
+                      style={{ 
+                        width: `${Math.max(0, (((eventType.max_participants || 0) - bookings.length) / (eventType.max_participants || 1)) * 100)}%` 
+                      }}
+                    ></div>
+                  </div>
+                  <div className="flex justify-between text-xs text-gray-500 mt-1">
+                    <span>{bookings.length} people already registered</span>
+                    <span className={cn(
+                      (eventType.max_participants || 0) - bookings.length <= 2 
+                        ? "text-red-600 font-medium" 
+                        : (eventType.max_participants || 0) - bookings.length <= 5 
+                          ? "text-yellow-600 font-medium" 
+                          : "text-blue-600 font-medium"
+                    )}>
+                      {Math.max(0, (eventType.max_participants || 0) - bookings.length)} spots left
+                    </span>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Warning message when spots are running low */}
+              {(eventType.max_participants || 0) - bookings.length <= 2 && (
+                <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
+                  <div className="flex items-center gap-2">
+                    <span className="text-red-600">⚠️</span>
+                    <span className="text-sm text-red-700 font-medium">
+                      Only {(eventType.max_participants || 0) - bookings.length} spots left! Book now to secure your place.
+                    </span>
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -778,10 +827,17 @@ export default function GroupBookingPage() {
                 <Button
                   type="submit"
                   className="w-full btn btn-primary"
-                  disabled={eventType.type === 'one_on_one' && (!selectedDate || (!selectedTime && !isCustomTime)) || isSubmitting}
+                  disabled={
+                    eventType.type === 'one_on_one' && (!selectedDate || (!selectedTime && !isCustomTime)) || 
+                    isSubmitting || 
+                    (eventType.type === 'group' && (eventType.max_participants || 0) - bookings.length <= 0)
+                  }
                   isLoading={isSubmitting}
                 >
-                  Book Now
+                  {eventType.type === 'group' && (eventType.max_participants || 0) - bookings.length <= 0 
+                    ? 'Event Full' 
+                    : 'Book Now'
+                  }
                 </Button>
                 {error && (
                   <div className="text-red-500 text-sm mt-2">{error}</div>
