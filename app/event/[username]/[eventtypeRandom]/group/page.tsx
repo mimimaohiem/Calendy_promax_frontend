@@ -726,9 +726,9 @@ export default function GroupBookingPage() {
                 </div>
               )}
               <div>
-                <h3 className="font-medium">Available Spots</h3>
+                <h3 className="font-medium">Available slots</h3>
                 <p className="text-gray-700 mt-1">
-                  {Math.max(0, (eventType.max_participants || 0) - bookings.length)} of {eventType.max_participants || 0} spots remaining
+                  {Math.max(0, (eventType.max_participants || 0) - bookings.length)} of {eventType.max_participants || 0} slots remaining
                 </p>
                 <div className="mt-2">
                   <div className="w-full bg-gray-200 rounded-full h-2">
@@ -755,19 +755,19 @@ export default function GroupBookingPage() {
                           ? "text-yellow-600 font-medium" 
                           : "text-blue-600 font-medium"
                     )}>
-                      {Math.max(0, (eventType.max_participants || 0) - bookings.length)} spots left
+                      {Math.max(0, (eventType.max_participants || 0) - bookings.length)} slots left
                     </span>
                   </div>
                 </div>
               </div>
               
-              {/* Warning message when spots are running low */}
+              {/* Warning message when slots are running low */}
               {(eventType.max_participants || 0) - bookings.length <= 2 && (
                 <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
                   <div className="flex items-center gap-2">
                     <span className="text-red-600">⚠️</span>
                     <span className="text-sm text-red-700 font-medium">
-                      Only {(eventType.max_participants || 0) - bookings.length} spots left! Book now to secure your place.
+                      Only {(eventType.max_participants || 0) - bookings.length} slots left! Book now to secure your place.
                     </span>
                   </div>
                 </div>
