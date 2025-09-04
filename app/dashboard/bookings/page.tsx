@@ -23,6 +23,8 @@ export default function BookingsPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [sortBy, setSortBy] = useState<'event' | 'date' | 'status'>('date');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const isFirstRender = useRef(true);
 
   useEffect(() => {
@@ -61,8 +63,37 @@ export default function BookingsPage() {
     }
   };
 
+  const handleSort = (column: 'event' | 'date' | 'status') => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortBy(column);
+      setSortOrder('asc');
+    }
+  };
+
+  const sortedBookings = [...bookings].sort((a, b) => {
+    let comparison = 0;
+    
+    switch (sortBy) {
+      case 'event':
+        comparison = a.event_type.name.localeCompare(b.event_type.name);
+        break;
+      case 'date':
+        comparison = new Date(a.selected_date).getTime() - new Date(b.selected_date).getTime();
+        break;
+      case 'status':
+        comparison = a.status.localeCompare(b.status);
+        break;
+    }
+    
+    return sortOrder === 'asc' ? comparison : -comparison;
+  });
+
   if (isLoading) {
     return (
+      
+
       <div className="flex h-[50vh] items-center justify-center">
         <Loading size="lg" />
       </div>
@@ -142,16 +173,79 @@ export default function BookingsPage() {
               <thead className="bg-white/50">
               <tr>
                   <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
+                    <button
+                      onClick={() => handleSort('event')}
+                      className="flex items-center space-x-1 hover:text-gray-900 transition-colors duration-150"
+                    >
+                      <span>Event</span>
+                      {sortBy === 'event' && (
+                        <svg
+                          className={`w-4 h-4 ${sortOrder === 'asc' ? 'transform rotate-180' : ''}`}
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M5 15l7-7 7 7"
+                          />
+                        </svg>
+                      )}
+                    </button>
+                </th>
+                  <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
                   Event Type
                 </th>
                   <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
                   Booker
                 </th>
                   <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
-                    Date & Time
+                    <button
+                      onClick={() => handleSort('date')}
+                      className="flex items-center space-x-1 hover:text-gray-900 transition-colors duration-150"
+                    >
+                      <span>Date & Time</span>
+                      {sortBy === 'date' && (
+                        <svg
+                          className={`w-4 h-4 ${sortOrder === 'asc' ? 'transform rotate-180' : ''}`}
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M5 15l7-7 7 7"
+                          />
+                        </svg>
+                      )}
+                    </button>
                 </th>
                   <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-700 uppercase tracking-wider">
-                  Status
+                    <button
+                      onClick={() => handleSort('status')}
+                      className="flex items-center space-x-1 hover:text-gray-900 transition-colors duration-150"
+                    >
+                      <span>Status</span>
+                      {sortBy === 'status' && (
+                        <svg
+                          className={`w-4 h-4 ${sortOrder === 'asc' ? 'transform rotate-180' : ''}`}
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M5 15l7-7 7 7"
+                          />
+                        </svg>
+                      )}
+                    </button>
                 </th>
                   <th scope="col" className="relative px-6 py-3">
                     <span className="sr-only">Actions</span>
@@ -159,12 +253,20 @@ export default function BookingsPage() {
               </tr>
             </thead>
               <tbody className="bg-white/30 divide-y divide-gray-200/50">
-                {bookings.map((booking) => (
+                {sortedBookings.map((booking) => (
                   <tr 
                     key={booking.id} 
                     className="hover:bg-white/50 transition-colors duration-150 cursor-pointer"
                     onClick={() => window.location.href = `/dashboard/bookings/${booking.id}`}
                   >
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900">
+                        {booking.event_type.name}
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        {booking.event_type.title}
+                      </div>
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900">
                         {`${booking.event_type.type === 'one_on_one' ? '1v1' : 'Group'} / ${booking.event_type.location === 'offline' ? 'Offline' : 'Google Meeting'}`}
