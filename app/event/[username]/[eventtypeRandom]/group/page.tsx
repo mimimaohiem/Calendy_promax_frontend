@@ -644,7 +644,7 @@ export default function GroupBookingPage() {
               <div className="space-y-4">
                 {eventType?.banner && (
                   <div className="mb-4 flex justify-center"> 
-                    <div className="aspect-square w-full max-w-xs">
+                    <div className="w-full">
                       <img 
                         src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
                         alt="Event banner"

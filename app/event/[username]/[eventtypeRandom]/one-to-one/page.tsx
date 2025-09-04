@@ -542,7 +542,7 @@ export default function OneToOneBookingPage() {
 
               {eventType?.banner && (
                 <div className="mt-3 sm:mt-4 flex justify-center">
-                  <div className="w-64 h-64 sm:w-80 sm:h-80">
+                  <div className="w-full">
                     <img 
                       src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
                       alt="Event banner"
