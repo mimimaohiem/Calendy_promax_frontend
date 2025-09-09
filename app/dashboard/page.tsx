@@ -159,7 +159,7 @@ export default function DashboardPage() {
                   {/* Rating Section */}
                   <div className="flex-shrink-0 sm:text-right w-full sm:w-auto">
                     {averageRating !== null ? (
-                      <div className="w-full sm:w-80">
+                      <div className="w-1/2 sm:w-40 mx-auto sm:ml-auto">
                         <div className="mb-2">
                           <input
                             type="range"
