@@ -199,7 +199,11 @@ export const authApi = {
   // Google link
   googleLink: async (): Promise<ApiResponse<GoogleLoginResponse>> => {
     try {
+      console.log('Making Google link request...');
+      console.log('Current token from cookie:', getCookie('token'));
+      
       const response = await api.get('/auth/google/link/redirect');
+      console.log('Google link response received:', response);
       return response.data;
     } catch (error) {
       console.error('Google link error:', error);

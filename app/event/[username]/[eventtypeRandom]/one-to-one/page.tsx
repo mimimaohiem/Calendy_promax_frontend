@@ -21,6 +21,7 @@ const daysOfWeek = [
 interface BookingFormData {
   booker_name: string;
   booker_email: string;
+  booker_phone: string;
   selected_date: string;
   selected_time: string;
   custom_start_time: string;
@@ -102,6 +103,7 @@ export default function OneToOneBookingPage() {
   const [formData, setFormData] = useState<BookingFormData>({
     booker_name: '',
     booker_email: '',
+    booker_phone: '',
     selected_date: '',
     selected_time: '',
     custom_start_time: '',
@@ -401,6 +403,20 @@ export default function OneToOneBookingPage() {
     e.preventDefault();
     if (!eventType || !selectedDate) return;
 
+    // Check if the selected date/time has already passed
+    const selectedDateTime = new Date(`${selectedDate.toLocaleDateString('en-CA')}T${isCustomTime ? formData.custom_start_time : formData.selected_time}`);
+    const now = new Date();
+    
+    if (now >= selectedDateTime) {
+      setModal({
+        isOpen: true,
+        title: 'Booking Not Available',
+        message: 'You cannot book a time slot that has already passed.',
+        type: 'error'
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     setError('');
 
@@ -542,7 +558,7 @@ export default function OneToOneBookingPage() {
 
               {eventType?.banner && (
                 <div className="mt-3 sm:mt-4 flex justify-center">
-                  <div className="w-full">
+                  <div className="w-full md:w-auto md:max-w-sm">
                     <img 
                       src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
                       alt="Event banner"
@@ -652,11 +668,7 @@ export default function OneToOneBookingPage() {
                               selectedTime === slot.start && "border-[#00223E] bg-[#00223E]/5 text-[#00223E]"
                             )}
                           >
-                            {new Date(`2000-01-01T${slot.start}`).toLocaleTimeString('en-US', {
-                              hour: 'numeric',
-                              minute: '2-digit',
-                              hour12: true
-                            })}
+                            {`${slot.start} - ${slot.end}`}
                           </button>
                         ))
                       ) : (
@@ -701,6 +713,22 @@ export default function OneToOneBookingPage() {
                         value={formData.booker_email}
                         onChange={handleInputChange}
                         placeholder="your@email.com"
+                        required
+                        className="input text-sm sm:text-base"
+                      />
+                    </div>
+
+                    <div>
+                      <label htmlFor="booker_phone" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                        Phone Number
+                      </label>
+                      <Input
+                        type="tel"
+                        id="booker_phone"
+                        name="booker_phone"
+                        value={formData.booker_phone}
+                        onChange={handleInputChange}
+                        placeholder="+84 123 456 789"
                         required
                         className="input text-sm sm:text-base"
                       />

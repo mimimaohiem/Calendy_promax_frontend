@@ -32,7 +32,7 @@ export default function BookingDetailsPage() {
   const [rating, setRating] = useState<Rating | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
   useEffect(() => {
     loadBookingDetails();
   }, []);
@@ -98,6 +98,8 @@ export default function BookingDetailsPage() {
 
   if (isLoading) {
     return (
+      
+
       <div className="flex h-[50vh] items-center justify-center">
         <Loading size="lg" />
       </div>
@@ -227,6 +229,9 @@ export default function BookingDetailsPage() {
               <div>
                 <h3 className="text-lg font-medium text-gray-900">{booking.booker_name}</h3>
                 <p className="text-gray-600">{booking.booker_email}</p>
+                {booking.booker_phone && (
+                  <p className="text-gray-600">{booking.booker_phone}</p>
+                )}
               </div>
             </div>
           </div>

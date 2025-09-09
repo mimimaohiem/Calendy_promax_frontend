@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Card, Loading } from "@/components/common";
+import { Card, Loading, Button, Input } from "@/components/common";
 import { cn } from "@/utils/cn";
-import { liblinkApi } from "@/lib/api";
+import { liblinkApi, bookingApi } from "@/lib/api";
 
 export default function LiblinkPublicPage() {
   const { slug } = useParams();
@@ -16,7 +16,193 @@ export default function LiblinkPublicPage() {
   const [error, setError] = useState("");
   const [oneToOneEvent, setOneToOneEvent] = useState<any>(null);
   const [oneToOneAvailability, setOneToOneAvailability] = useState<any>(null);
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
+
+  // Inline booking states
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [timeSlots, setTimeSlots] = useState<{ start: string; end: string; isAvailable: boolean }[]>([]);
+  const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
+  const [isLoadingTimes, setIsLoadingTimes] = useState(false);
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState("");
+  const [bookingForm, setBookingForm] = useState({
+    booker_name: "",
+    booker_email: "",
+    booker_phone: "",
+  });
+  const [bookingStep, setBookingStep] = useState<'time' | 'info'>('time');
+
+  const timeToMinutes = (timeString: string) => {
+    const [h, m] = timeString.split(":").map(Number);
+    return h * 60 + m;
+  };
+  const minutesToTime = (total: number) => {
+    const h = Math.floor(total / 60).toString().padStart(2, '0');
+    const m = (total % 60).toString().padStart(2, '0');
+    return `${h}:${m}`;
+  };
+
+  const coerceRangesToArray = (input: any): Array<{ start: string; end: string }> => {
+    if (!input) return [];
+    if (Array.isArray(input)) return input as Array<{ start: string; end: string }>;
+    if (typeof input === 'string') {
+      try {
+        const parsed = JSON.parse(input);
+        if (Array.isArray(parsed)) return parsed as Array<{ start: string; end: string }>;
+        if (parsed && typeof parsed === 'object') return [parsed as { start: string; end: string }];
+        return [];
+      } catch {
+        return [];
+      }
+    }
+    if (typeof input === 'object') return [input as { start: string; end: string }];
+    return [];
+  };
+
+  const calculateEndTime = (startTime: string) => {
+    const duration = (oneToOneEvent?.duration as number) || 30;
+    const [hours, minutes] = startTime.split(':').map(Number);
+    const startDate = new Date();
+    startDate.setHours(hours, minutes, 0, 0);
+    const endDate = new Date(startDate.getTime() + duration * 60000);
+    return endDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  };
+
+  const handleSelectDate = async (date: Date) => {
+    if (!oneToOneEvent) return;
+    setSelectedDate(date);
+    setSelectedTime(null);
+    setBookingError("");
+    await loadTimeSlots(date);
+    setBookingStep('time');
+    setIsBookingModalOpen(true);
+  };
+
+  const loadTimeSlots = async (date: Date) => {
+    if (!oneToOneEvent) return;
+    try {
+      setIsLoadingTimes(true);
+
+      // Resolve timezone-aware date string
+      const avail = oneToOneAvailability || availability;
+      const eventTimezone = avail?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const tzFormatter = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: eventTimezone });
+      const selectedDateString = tzFormatter.format(date);
+      console.log('[Liblink] loadTimeSlots -> selectedDateString', selectedDateString, 'timezone', eventTimezone);
+
+      // Fetch existing bookings for that date
+      const res = await bookingApi.getByEventTypeAndDate(oneToOneEvent.id, selectedDateString);
+      const existing = new Set((res.status === 'success' && res.data ? res.data : []).map((b: any) => (b.selected_time || '').substring(0,5)));
+      console.log('[Liblink] existing bookings starts', Array.from(existing));
+
+      // Determine applicable ranges by availability_rules (holidays -> no slots; date_specific overrides weekly)
+      const isHoliday = Array.isArray(avail?.holidays) && avail.holidays.some((h: any) => h?.date === selectedDateString);
+      let timeRanges: Array<{ start: string; end: string }> = [];
+      if (!isHoliday) {
+        const dateSpecific = Array.isArray(avail?.date_specific) ? avail.date_specific.find((d: any) => d?.date === selectedDateString) : null;
+        // Compute weekday in event timezone
+        const tzDate = new Date(date.toLocaleString('en-US', { timeZone: eventTimezone }));
+        const dayOfWeek = tzDate.getDay();
+        const weekly = Array.isArray(avail?.weekly) ? avail.weekly : [];
+        const weeklyDay = weekly.find((w: any) => (typeof w?.day === 'string' ? parseInt(w.day) : w?.day) === dayOfWeek);
+        console.log('[Liblink] weeklyDay', weeklyDay);
+
+        if (dateSpecific) {
+          // If date-specific is available but no ranges provided → fallback to weekly ranges or full day
+          const dsAvailable = typeof dateSpecific.available === 'string' ? dateSpecific.available === 'true' : !!dateSpecific.available;
+          if (dsAvailable) {
+            if (Array.isArray(dateSpecific.ranges) && dateSpecific.ranges.length > 0) {
+              timeRanges = dateSpecific.ranges;
+            } else if (weeklyDay?.ranges?.length) {
+              timeRanges = weeklyDay.ranges;
+            } else {
+              timeRanges = [{ start: '00:00', end: '23:59' }];
+            }
+          }
+        } else if (weeklyDay?.available) {
+          timeRanges = weeklyDay.ranges as any;
+        }
+      }
+
+      // Normalize ranges from any form into array of {start,end}
+      const normalizedRanges = coerceRangesToArray(timeRanges).filter((r) => r && r.start && r.end);
+      console.log('[Liblink] normalizedRanges', normalizedRanges);
+
+      // Build slots at event duration granularity, and filter past slots if selected date is today in event TZ
+      const slots: { start: string; end: string; isAvailable: boolean }[] = [];
+      const duration = (oneToOneEvent?.duration as number) || 30;
+      // compute "now" minutes in event timezone if same date
+      const now = new Date();
+      const nowInTz = new Date(now.toLocaleString('en-US', { timeZone: eventTimezone }));
+      const todayStringInTz = tzFormatter.format(nowInTz);
+      const isTodayInTz = selectedDateString === todayStringInTz;
+      const nowMinutesInTz = nowInTz.getHours() * 60 + nowInTz.getMinutes();
+
+      normalizedRanges.forEach((r: any) => {
+        let startMin = timeToMinutes(r.start);
+        const endMin = timeToMinutes(r.end);
+        while (startMin + duration <= endMin) {
+          // skip past slots for current day in event timezone with 5 minutes grace
+          if (isTodayInTz && startMin < nowMinutesInTz + 5) {
+            startMin += duration;
+            continue;
+          }
+          const startStr = minutesToTime(startMin);
+          const endStr = minutesToTime(startMin + duration);
+          const isAvailable = !existing.has(startStr);
+          slots.push({ start: startStr, end: endStr, isAvailable });
+          startMin += duration;
+        }
+      });
+      console.log('[Liblink] generated slots (total/available)', slots.length, slots.filter(s => s.isAvailable).length, slots);
+      setTimeSlots(slots);
+    } catch (e) {
+      setTimeSlots([]);
+    } finally {
+      setIsLoadingTimes(false);
+    }
+  };
+
+  const handleBookingInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setBookingForm(prev => ({ ...prev, [name]: value }));
+  };
+
+  const submitInlineBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!oneToOneEvent || !selectedDate || !selectedTime) return;
+
+    // Prevent booking past time
+    const dt = new Date(`${selectedDate.toLocaleDateString('en-CA')}T${selectedTime}`);
+    if (new Date() >= dt) {
+      setBookingError('Time slot has already passed.');
+      return;
+    }
+
+    try {
+      setBookingSubmitting(true);
+      setBookingError("");
+      const payload = {
+        event_type_id: oneToOneEvent.id,
+        booker_name: bookingForm.booker_name,
+        booker_email: bookingForm.booker_email,
+        booker_phone: bookingForm.booker_phone,
+        selected_date: selectedDate.toLocaleDateString('en-CA'),
+        selected_time: selectedTime,
+      };
+      const res = await bookingApi.create(payload);
+      if (res.status === 'success') {
+        setIsBookingModalOpen(false);
+      } else {
+        setBookingError(res.message || 'Booking failed.');
+      }
+    } catch (err: any) {
+      setBookingError(err?.response?.data?.message || 'Booking failed.');
+    } finally {
+      setBookingSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     fetchLiblink();
@@ -68,13 +254,28 @@ export default function LiblinkPublicPage() {
     setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1));
   }
   function isDayAvailable(day: number, dayOfWeek: number, date: Date, avail: any) {
-    if (!avail || !avail.weekly) return false;
-    const formatter = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
+    if (!avail || !Array.isArray(avail.weekly)) return false;
+    const eventTimezone = avail?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const formatter = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: eventTimezone });
     const dateString = formatter.format(date);
-    if (avail.holidays?.some((h: any) => h.date === dateString)) return false;
-    const dateSpecific = avail.date_specific?.find((d: any) => d.date === dateString);
-    if (dateSpecific) return dateSpecific.available;
-    const weeklyDay = avail.weekly.find((w: any) => w.day === dayOfWeek);
+
+    // Lock (disable) past days in event timezone
+    const nowInTz = new Date(new Date().toLocaleString('en-US', { timeZone: eventTimezone }));
+    const todayStringInTz = formatter.format(nowInTz);
+    if (dateString < todayStringInTz) return false;
+    if (Array.isArray(avail.holidays) && avail.holidays.some((h: any) => h?.date === dateString)) return false;
+    const dateSpecific = Array.isArray(avail.date_specific) ? avail.date_specific.find((d: any) => d?.date === dateString) : null;
+    if (dateSpecific) {
+      const dsAvail = typeof dateSpecific.available === 'string' ? dateSpecific.available === 'true' : !!dateSpecific.available;
+      return dsAvail;
+    }
+    const weekly = avail.weekly.map((w: any) => ({
+      day: typeof w?.day === 'string' ? parseInt(w.day) : w?.day,
+      available: typeof w?.available === 'string' ? w.available === 'true' : !!w?.available,
+    }));
+    // Resolve weekday in event timezone
+    const dayOfWeekTZ = new Date(date.toLocaleString('en-US', { timeZone: eventTimezone })).getDay();
+    const weeklyDay = weekly.find((w: any) => w.day === dayOfWeekTZ);
     return weeklyDay?.available || false;
   }
   function renderCalendar(avail: any) {
@@ -89,15 +290,19 @@ export default function LiblinkPublicPage() {
       const dayOfWeek = date.getDay();
       const available = isDayAvailable(day, dayOfWeek, date, avail);
       days.push(
-        <div
+        <button
+          type="button"
+          onClick={() => available && oneToOneEvent && handleSelectDate(date)}
           key={day}
           className={cn(
             'w-8 h-8 flex items-center justify-center rounded-full',
-            available ? 'bg-blue-100 text-blue-700 font-semibold' : 'text-gray-400'
+            available ? 'bg-blue-100 text-blue-700 font-semibold hover:bg-blue-200' : 'text-gray-400 cursor-not-allowed'
           )}
+          disabled={!available || !oneToOneEvent}
+          aria-label={`Select ${date.toDateString()}`}
         >
           {day}
-        </div>
+        </button>
       );
     }
     return days;
@@ -113,6 +318,8 @@ export default function LiblinkPublicPage() {
   const template = liblink.template || 1;
 
   return (
+      
+
     <div
       className="w-full min-h-screen flex flex-col items-center justify-center py-8 px-2"
       style={{
@@ -219,18 +426,8 @@ export default function LiblinkPublicPage() {
             <div className="mt-4 text-xs text-gray-500 text-center">
               Available days are highlighted in blue
             </div>
-                {!!oneToOneEvent && oneToOneEvent.slug && (
-              <div className="mt-4 flex justify-center">
-                <a
-                  href={`/event/${oneToOneEvent.slug}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                      className="px-6 py-2  btn btn-primary"
-                >
-                  Book a meeting
-                </a>
-              </div>
-            )}
+            {/* Removed under-calendar time slots for Template 1; times are shown in popup only */}
+            {/* Removed external Book a meeting link as inline booking is supported */}
           </div>
         </div>
           </div>
@@ -324,18 +521,9 @@ export default function LiblinkPublicPage() {
                 <div className="mt-4 text-xs text-blue-500 text-center">
                   Available days are highlighted in blue
                 </div>
-                {!!oneToOneEvent && oneToOneEvent.slug && (
-                  <div className="mt-4 flex justify-center">
-                    <a
-                      href={`/event/${oneToOneEvent.slug}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-6 py-2  btn btn-primary"
-                    >
-                      Book a meeting
-                    </a>
-                  </div>
-                )}
+                {/* Removed under-calendar time slots for Template 2; times are shown in popup only */}
+                {/* Removed external Book a meeting link as inline booking is supported */}
+                {/* Removed external Book a meeting link as inline booking is supported */}
               </div>
             </div>
           </div>
@@ -434,20 +622,107 @@ export default function LiblinkPublicPage() {
                 <div className="mt-4 text-xs text-gray-500 text-center">
                   Available days are highlighted in blue
                 </div>
-                {!!oneToOneEvent && oneToOneEvent.slug && (
-                  <div className="mt-4 flex justify-center">
-                    <a
-                      href={`/event/${oneToOneEvent.slug}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-6 py-2 rounded-xl bg-gray-900 text-white font-semibold shadow hover:bg-gray-800 transition"
-                    >
-                      Book a meeting
-                    </a>
-                  </div>
-                )}
+                {/* Removed under-calendar time slots for Template 3; times are shown in popup only */}
+                {/* Removed external Book a meeting link as inline booking is supported */}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Inline Booking Modal */}
+      {isBookingModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md mx-4">
+            <div className="text-lg font-semibold mb-2">Book a meeting</div>
+            <div className="text-sm text-gray-600 mb-4">
+              {selectedDate?.toLocaleDateString()} {selectedTime && `• ${new Date(`2000-01-01T${selectedTime}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })} - ${calculateEndTime(selectedTime)}`}
+            </div>
+
+            <div className="mb-4">
+              {/* Tabs header */}
+              <div className="mb-3 flex border-b">
+                <button
+                  type="button"
+                  onClick={() => setBookingStep('time')}
+                  className={cn("px-3 py-2 text-sm", bookingStep === 'time' ? 'border-b-2 border-blue-600 text-blue-700' : 'text-gray-500')}
+                >
+                  Select Time
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectedTime && setBookingStep('info')}
+                  className={cn("px-3 py-2 text-sm", bookingStep === 'info' ? 'border-b-2 border-blue-600 text-blue-700' : 'text-gray-500', !selectedTime && 'cursor-not-allowed')}
+                  disabled={!selectedTime}
+                >
+                  Your Info
+                </button>
+              </div>
+
+              {bookingStep === 'time' && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2">
+                  {isLoadingTimes ? (
+                    <div className="text-sm text-gray-500">Loading times...</div>
+                  ) : timeSlots.filter(s => s.isAvailable).length > 0 ? (
+                    timeSlots.filter(s => s.isAvailable).map((slot, index) => (
+                      <button
+                        key={index}
+                        onClick={() => { setSelectedTime(slot.start); setBookingStep('info'); }}
+                        className={cn(
+                          "p-1.5 sm:p-2 text-xs sm:text-sm rounded-lg border transition-colors duration-150",
+                          "border-gray-200 hover:border-[#00223E] hover:bg-[#00223E]/5",
+                          selectedTime === slot.start && "border-[#00223E] bg-[#00223E]/5 text-[#00223E]"
+                        )}
+                      >
+                        {`${slot.start} - ${slot.end}`}
+                      </button>
+                    ))
+                  ) : (
+                    <div className="col-span-full text-center py-3 sm:py-4 text-xs sm:text-sm text-gray-500">
+                      No available times for this date
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            {bookingStep === 'info' && (
+              <form onSubmit={submitInlineBooking} className="space-y-3">
+                <Input
+                  label="Your Name"
+                  name="booker_name"
+                  value={bookingForm.booker_name}
+                  onChange={handleBookingInput}
+                  required
+                />
+                <Input
+                  label="Your Email"
+                  name="booker_email"
+                  type="email"
+                  value={bookingForm.booker_email}
+                  onChange={handleBookingInput}
+                  required
+                />
+                <Input
+                  label="Your Phone Number"
+                  name="booker_phone"
+                  type="tel"
+                  value={bookingForm.booker_phone}
+                  onChange={handleBookingInput}
+                  required
+                />
+
+                {bookingError && <div className="text-sm text-red-600">{bookingError}</div>}
+
+                <div className="flex gap-2 justify-end pt-2">
+                  <Button type="button" variant="secondary" onClick={() => setIsBookingModalOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button className="btn btn-primary" variant="secondary" type="submit" disabled={!selectedTime || bookingSubmitting} isLoading={bookingSubmitting}>
+                    Confirm Booking
+                  </Button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
