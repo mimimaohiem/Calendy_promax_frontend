@@ -77,6 +77,35 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-transparent">
+      <style jsx>{`
+        .slider::-webkit-slider-thumb {
+          appearance: none;
+          height: 28px;
+          width: 28px;
+          border-radius: 50%;
+          background-color: transparent;
+          background-image: var(--thumb-url);
+          background-repeat: no-repeat;
+          background-position: center;
+          background-size: contain;
+          cursor: default;
+          border: none;
+          box-shadow: none;
+        }
+        .slider::-moz-range-thumb {
+          height: 28px;
+          width: 28px;
+          border-radius: 50%;
+          background-color: transparent;
+          background-image: var(--thumb-url);
+          background-repeat: no-repeat;
+          background-position: center;
+          background-size: contain;
+          cursor: default;
+          border: none;
+          box-shadow: none;
+        }
+      `}</style>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="space-y-8">
           {/* Header */}
@@ -128,59 +157,42 @@ export default function DashboardPage() {
                   </div>
 
                   {/* Rating Section */}
-                  <div className="flex-shrink-0 sm:text-right">
+                  <div className="flex-shrink-0 sm:text-right w-full sm:w-auto">
                     {averageRating !== null ? (
-                      <div>
-                        <div className="flex items-center justify-center sm:justify-end space-x-2 mb-2">
-                          <div className="flex items-center">
-                            {[...Array(5)].map((_, i) => {
-                              // Convert 0-100 rating to 0-5 stars
-                              const starRating = (averageRating / 100) * 5;
-                              const isFilled = i < Math.floor(starRating);
-                              const isHalfFilled = i < starRating && i + 1 > starRating;
-                              
-                              return (
-                                <svg
-                                  key={i}
-                                  className={`h-5 w-5 ${
-                                    isFilled || isHalfFilled
-                                      ? 'text-yellow-400'
-                                      : 'text-gray-300'
-                                  }`}
-                                  fill="currentColor"
-                                  viewBox="0 0 20 20"
-                                >
-                                  {isHalfFilled ? (
-                                    <defs>
-                                      <linearGradient id={`half-fill-${i}`}>
-                                        <stop offset="50%" stopColor="currentColor" />
-                                        <stop offset="50%" stopColor="transparent" />
-                                      </linearGradient>
-                                    </defs>
-                                  ) : null}
-                                  <path 
-                                    fill={isHalfFilled ? `url(#half-fill-${i})` : 'currentColor'}
-                                    d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" 
-                                  />
-                                </svg>
-                              );
-                            })}
-                          </div>
-                          <span className="text-2xl font-semibold text-gray-900">
-                            {((averageRating / 100) * 5).toFixed(1)}
-                          </span>
+                      <div className="w-full sm:w-80">
+                        <div className="mb-2">
+                          <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value={averageRating}
+                            readOnly
+                            className="slider w-full h-2 bg-gray-200 rounded-lg appearance-none"
+                            style={{
+                              background: `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${averageRating}%, #e5e7eb ${averageRating}%, #e5e7eb 100%)`,
+                              // @ts-ignore custom CSS var for thumb image
+                              ['--thumb-url' as any]: (() => {
+                                const getEmojiForRating = (value: number) => {
+                                  const nearest = Math.min(100, Math.max(0, Math.round(value / 10) * 10));
+                                  const map: Record<number, string> = { 0:'💀',10:'😫',20:'😣',30:'😞',40:'😕',50:'😐',60:'🙂',70:'😊',80:'😀',90:'😍',100:'🤩' };
+                                  return map[nearest] ?? '😐';
+                                };
+                                const emoji = getEmojiForRating(averageRating);
+                                const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><rect width='28' height='28' rx='14' fill='white'/><text x='50%' y='56%' font-size='18' text-anchor='middle' dominant-baseline='middle'>${emoji}</text><rect x='0.5' y='0.5' width='27' height='27' rx='13.5' fill='none' stroke='%23228be6' stroke-width='1'/></svg>`;
+                                const encoded = encodeURIComponent(svg);
+                                return `url("data:image/svg+xml;utf8,${encoded}")`;
+                              })(),
+                            }}
+                            aria-label="Average rating"
+                          />
                         </div>
-                        <p className="text-sm text-gray-500">
-                          {totalRatings} {totalRatings === 1 ? 'rating' : 'ratings'} • {averageRating.toFixed(0)}/100
-                        </p>
+                        <div className="flex items-center justify-between text-sm text-gray-600">
+                          <span className="font-medium">{averageRating.toFixed(0)}/100</span>
+                          <span className="text-gray-500">{totalRatings} {totalRatings === 1 ? 'rating' : 'ratings'}</span>
+                        </div>
                       </div>
                     ) : (
                       <div className="text-center sm:text-right">
-                        <div className="text-gray-400 mb-1">
-                          <svg className="h-8 w-8 mx-auto sm:mx-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-                          </svg>
-                        </div>
                         <p className="text-sm text-gray-500">No ratings yet</p>
                       </div>
                     )}
