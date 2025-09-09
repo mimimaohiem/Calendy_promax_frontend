@@ -22,6 +22,7 @@ const daysOfWeek = [
 interface BookingFormData {
   booker_name: string;
   booker_email: string;
+  booker_phone: string;
   selected_date: string;
   selected_time: string;
   custom_start_time: string;
@@ -110,6 +111,7 @@ export default function GroupBookingPage() {
   const [formData, setFormData] = useState<BookingFormData>({
     booker_name: '',
     booker_email: '',
+    booker_phone: '',
     selected_date: '',
     selected_time: '',
     custom_start_time: '',
@@ -463,12 +465,29 @@ export default function GroupBookingPage() {
     e.preventDefault();
     if (!eventType || !selectedDate || !selectedTime) return;
 
+    // Check if event has already started
+    if (eventType.scheduled_time) {
+      const eventDateTime = new Date(eventType.scheduled_time);
+      const now = new Date();
+      
+      if (now >= eventDateTime) {
+        setModal({
+          isOpen: true,
+          title: 'Registration Closed',
+          message: 'Registration for this event has closed as the event has already started.',
+          type: 'error'
+        });
+        return;
+      }
+    }
+
     try {
       setIsSubmitting(true);
       const bookingData = {
         event_type_id: eventType.id,
         booker_name: formData.booker_name,
         booker_email: formData.booker_email,
+        booker_phone: formData.booker_phone,
         selected_date: formData.selected_date,
         selected_time: formData.selected_time
       };
@@ -644,7 +663,7 @@ export default function GroupBookingPage() {
               <div className="space-y-4">
                 {eventType?.banner && (
                   <div className="mb-4 flex justify-center"> 
-                    <div className="w-full">
+                    <div className="w-full md:w-auto md:max-w-sm">
                       <img 
                         src={`${apiUrl}/assets/uploads/event-types/${eventType.banner}`}
                         alt="Event banner"
@@ -726,9 +745,9 @@ export default function GroupBookingPage() {
                 </div>
               )}
               <div>
-                <h3 className="font-medium">Available slots</h3>
+                <h3 className="font-medium">Available Spots</h3>
                 <p className="text-gray-700 mt-1">
-                  {Math.max(0, (eventType.max_participants || 0) - bookings.length)} of {eventType.max_participants || 0} slots remaining
+                  {Math.max(0, (eventType.max_participants || 0) - bookings.length)} of {eventType.max_participants || 0} spots remaining
                 </p>
                 <div className="mt-2">
                   <div className="w-full bg-gray-200 rounded-full h-2">
@@ -755,19 +774,31 @@ export default function GroupBookingPage() {
                           ? "text-yellow-600 font-medium" 
                           : "text-blue-600 font-medium"
                     )}>
-                      {Math.max(0, (eventType.max_participants || 0) - bookings.length)} slots left
+                      {Math.max(0, (eventType.max_participants || 0) - bookings.length)} spots left
                     </span>
                   </div>
                 </div>
               </div>
               
-              {/* Warning message when slots are running low */}
-              {(eventType.max_participants || 0) - bookings.length <= 2 && (
+              {/* Warning message when event has started */}
+              {eventType.scheduled_time && new Date() >= new Date(eventType.scheduled_time) && (
+                <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
+                  <div className="flex items-center gap-2">
+                    <span className="text-red-600">🚫</span>
+                    <span className="text-sm text-red-700 font-medium">
+                      Registration for this event has closed as the event has already started.
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* Warning message when spots are running low */}
+              {(eventType.max_participants || 0) - bookings.length <= 2 && !(eventType.scheduled_time ? new Date() >= new Date(eventType.scheduled_time) : false) && (
                 <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
                   <div className="flex items-center gap-2">
                     <span className="text-red-600">⚠️</span>
                     <span className="text-sm text-red-700 font-medium">
-                      Only {(eventType.max_participants || 0) - bookings.length} slots left! Book now to secure your place.
+                      Only {(eventType.max_participants || 0) - bookings.length} spots left! Book now to secure your place.
                     </span>
                   </div>
                 </div>
@@ -796,6 +827,16 @@ export default function GroupBookingPage() {
                   type="email"
                   value={formData.booker_email}
                   onChange={handleInputChange}
+                  required
+                  disabled={eventType.type === 'one_on_one' && (!selectedDate || (!selectedTime && !isCustomTime))}
+                />
+                <Input
+                  label="Your Phone Number"
+                  name="booker_phone"
+                  type="tel"
+                  value={formData.booker_phone}
+                  onChange={handleInputChange}
+                  placeholder="+84 123 456 789"
                   required
                   disabled={eventType.type === 'one_on_one' && (!selectedDate || (!selectedTime && !isCustomTime))}
                 />
@@ -830,13 +871,19 @@ export default function GroupBookingPage() {
                   disabled={
                     eventType.type === 'one_on_one' && (!selectedDate || (!selectedTime && !isCustomTime)) || 
                     isSubmitting || 
-                    (eventType.type === 'group' && (eventType.max_participants || 0) - bookings.length <= 0)
+                    (eventType.type === 'group' && (eventType.max_participants || 0) - bookings.length <= 0) ||
+                    (eventType.scheduled_time ? new Date() >= new Date(eventType.scheduled_time) : false)
                   }
                   isLoading={isSubmitting}
                 >
-                  {eventType.type === 'group' && (eventType.max_participants || 0) - bookings.length <= 0 
-                    ? 'Event Full' 
-                    : 'Book Now'
+                  {eventType.scheduled_time ? (new Date() >= new Date(eventType.scheduled_time)
+                    ? 'Registration Closed'
+                    : eventType.type === 'group' && (eventType.max_participants || 0) - bookings.length <= 0 
+                      ? 'Event Full' 
+                      : 'Book Now')
+                    : eventType.type === 'group' && (eventType.max_participants || 0) - bookings.length <= 0 
+                      ? 'Event Full' 
+                      : 'Book Now'
                   }
                 </Button>
                 {error && (

@@ -19,7 +19,7 @@ export default function RatingPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState('');
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
 
     useEffect(() => {
         loadBookingDetails();
@@ -77,6 +77,8 @@ export default function RatingPage() {
 
     if (isLoading) {
         return (
+      
+
             <div className="min-h-screen bg-gray-50 flex items-center justify-center">
                 <Loading size="lg" />
             </div>
@@ -134,6 +136,27 @@ export default function RatingPage() {
 
     return (
         <div className="min-h-screen bg-gray-50 py-12">
+            <style jsx>{`
+                .slider::-webkit-slider-thumb {
+                    appearance: none;
+                    height: 20px;
+                    width: 20px;
+                    border-radius: 50%;
+                    background: #3b82f6;
+                    cursor: pointer;
+                    border: 2px solid #ffffff;
+                    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+                }
+                .slider::-moz-range-thumb {
+                    height: 20px;
+                    width: 20px;
+                    border-radius: 50%;
+                    background: #3b82f6;
+                    cursor: pointer;
+                    border: 2px solid #ffffff;
+                    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+                }
+            `}</style>
             <div className="max-w-2xl mx-auto px-4">
                 {/* Booking Details Card */}
                 <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
@@ -243,35 +266,45 @@ export default function RatingPage() {
                 {/* Rating Form */}
                 <div className="bg-white rounded-lg shadow-sm p-6">
                     <form onSubmit={handleSubmit} className="space-y-6">
-                        {/* Rating Stars */}
+                        {/* Rating Slider */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-3">
-                                How would you rate your experience?
+                                How would you rate your experience? (0-100)
                             </label>
-                            <div className="flex justify-center space-x-1">
-                                {[1, 2, 3, 4, 5].map((star) => (
-                                    <button
-                                        key={star}
-                                        type="button"
-                                        onClick={() => setRating(star)}
-                                        className="focus:outline-none transition-transform hover:scale-110"
-                                    >
-                                        {star <= rating ? (
-                                            <StarIcon className="h-10 w-10 text-yellow-400" />
-                                        ) : (
-                                            <StarOutlineIcon className="h-10 w-10 text-gray-300 hover:text-yellow-400" />
-                                        )}
-                                    </button>
-                                ))}
+                            <div className="px-4">
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max="100"
+                                    value={rating}
+                                    onChange={(e) => setRating(parseInt(e.target.value))}
+                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
+                                    style={{
+                                        background: `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${rating}%, #e5e7eb ${rating}%, #e5e7eb 100%)`
+                                    }}
+                                />
+                                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>0</span>
+                                    <span>25</span>
+                                    <span>50</span>
+                                    <span>75</span>
+                                    <span>100</span>
+                                </div>
                             </div>
                             {rating > 0 && (
-                                <p className="text-center mt-2 text-sm text-gray-600">
-                                    {rating === 1 && 'Poor'}
-                                    {rating === 2 && 'Fair'}
-                                    {rating === 3 && 'Good'}
-                                    {rating === 4 && 'Very Good'}
-                                    {rating === 5 && 'Excellent'}
-                                </p>
+                                <div className="text-center mt-4">
+                                    <div className="text-3xl font-bold text-blue-600 mb-2">{rating}/100</div>
+                                    <p className="text-sm text-gray-600">
+                                        {rating >= 90 && 'Excellent'}
+                                        {rating >= 80 && rating < 90 && 'Very Good'}
+                                        {rating >= 70 && rating < 80 && 'Good'}
+                                        {rating >= 60 && rating < 70 && 'Fair'}
+                                        {rating >= 50 && rating < 60 && 'Average'}
+                                        {rating >= 30 && rating < 50 && 'Below Average'}
+                                        {rating >= 10 && rating < 30 && 'Poor'}
+                                        {rating > 0 && rating < 10 && 'Very Poor'}
+                                    </p>
+                                </div>
                             )}
                         </div>
 

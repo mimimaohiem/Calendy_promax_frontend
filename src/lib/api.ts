@@ -3,7 +3,7 @@ import { getCookie, deleteCookie, setCookie } from 'cookies-next';
 import { ApiResponse, LoginRequest, RegisterRequest, User, EventType, Booking, CreateEventTypeRequest, CreateBookingRequest, GoogleLoginResponse, GoogleCallbackResponse } from '@/types/api';
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL ,
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost/api',
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
@@ -13,7 +13,7 @@ const api = axios.create({
 });
 
 const publicApi = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL ,
+  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost/api',
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
@@ -199,7 +199,11 @@ export const authApi = {
   // Google link
   googleLink: async (): Promise<ApiResponse<GoogleLoginResponse>> => {
     try {
+      console.log('Making Google link request...');
+      console.log('Current token from cookie:', getCookie('token'));
+      
       const response = await api.get('/auth/google/link/redirect');
+      console.log('Google link response received:', response);
       return response.data;
     } catch (error) {
       console.error('Google link error:', error);

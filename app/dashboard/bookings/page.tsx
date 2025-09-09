@@ -288,6 +288,11 @@ export default function BookingsPage() {
                           <div className="text-sm text-gray-500">
                             {booking.booker_email}
                           </div>
+                          {booking.booker_phone && (
+                            <div className="text-sm text-gray-500">
+                              {booking.booker_phone}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </td>
