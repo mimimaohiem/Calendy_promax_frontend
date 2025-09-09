@@ -73,6 +73,7 @@ export interface Booking {
   creator_id: number;
   booker_name: string;
   booker_email: string;
+  booker_phone: string;
   selected_date: string;
   selected_time: string;
   status: 'pending' | 'confirmed' | 'cancelled' | 'rescheduled' | 'completed';
@@ -129,6 +130,9 @@ export interface CreateEventTypeRequest {
 
 export interface CreateBookingRequest {
   event_type_id: number;
+  booker_name: string;
+  booker_email: string;
+  booker_phone: string;
   selected_date: string;
   selected_time: string;
 }
