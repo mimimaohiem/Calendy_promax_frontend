@@ -41,7 +41,7 @@ export default function LiblinkPage() {
   const [oneToOneAvailability, setOneToOneAvailability] = useState<any>(null);
   const [template, setTemplate] = useState<number>(1);
   const [background, setBackground] = useState<string>('');
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || "http://localhost";
   
   // Calendar logic (reuse from event-types)
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -201,7 +201,27 @@ export default function LiblinkPage() {
     try {
       const res = await eventTypeApi.getOne(eventTypeId);
       if (res.status === 'success' && res.data && res.data.availability_rules) {
-        setOneToOneAvailability(res.data.availability_rules);
+        const rules = res.data.availability_rules;
+        // Normalize availability rules (handle JSON strings, ensure proper types)
+        const normalized = {
+          timezone: rules.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+          holidays: Array.isArray(rules.holidays) ? rules.holidays : [],
+          date_specific: Array.isArray(rules.date_specific) ? rules.date_specific.map((d: any) => ({
+            date: d.date,
+            available: typeof d.available === 'string' ? d.available === 'true' : !!d.available,
+            ranges: Array.isArray(d.ranges)
+              ? d.ranges.map((r: any) => (typeof r === 'string' ? JSON.parse(r) : r))
+              : [],
+          })) : [],
+          weekly: Array.isArray(rules.weekly) ? rules.weekly.map((w: any) => ({
+            day: typeof w.day === 'string' ? parseInt(w.day) : w.day,
+            available: typeof w.available === 'string' ? w.available === 'true' : !!w.available,
+            ranges: Array.isArray(w.ranges)
+              ? w.ranges.map((r: any) => (typeof r === 'string' ? JSON.parse(r) : r))
+              : [],
+          })) : [],
+        };
+        setOneToOneAvailability(normalized);
       }
     } catch (e) {
       setOneToOneAvailability(null);
@@ -250,7 +270,9 @@ export default function LiblinkPage() {
       const timer = setTimeout(() => {
         setNotification(n => ({ ...n, show: false }));
       }, 3000);
-      return () => clearTimeout(timer);
+      return (
+      
+) => clearTimeout(timer);
     }
   }, [notification.show]);
 
@@ -477,6 +499,7 @@ export default function LiblinkPage() {
                                 <span>⏱ {event.duration || '--'} minutes</span>
                                 <span>Location: {event.location === 'google_meet' ? 'Google Meet' : event.location_details}</span>
                                 {event.max_participants && <span>Max: {event.max_participants}</span>}
+                                {event.scheduled_time && <span>📅 {new Date(event.scheduled_time).toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>}
                               </div>
                             </li>
                           );
@@ -570,6 +593,7 @@ export default function LiblinkPage() {
                                   <span>⏱ {event.duration || '--'} minutes</span>
                                   <span>Location: {event.location === 'google_meet' ? 'Google Meet' : event.location_details}</span>
                                   {event.max_participants && <span>Max: {event.max_participants}</span>}
+                                  {event.scheduled_time && <span>📅 {new Date(event.scheduled_time).toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>}
                                 </div>
                               </button>
                             </li>
@@ -667,6 +691,7 @@ export default function LiblinkPage() {
                                   <span>⏱ {event.duration || '--'} minutes</span>
                                   <span>Location: {event.location === 'google_meet' ? 'Google Meet' : event.location_details}</span>
                                   {event.max_participants && <span>Max: {event.max_participants}</span>}
+                                  {event.scheduled_time && <span>📅 {new Date(event.scheduled_time).toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>}
                                 </div>
                               </button>
                             </li>

@@ -394,6 +394,7 @@ export default function LiblinkPublicPage() {
                           <span>⏱ {event.duration || '--'} minutes</span>
                           <span>Location: {event.location === 'google_meet' ? 'Google Meet' : event.location_details}</span>
                           {event.max_participants && <span>Max: {event.max_participants}</span>}
+                          {event.scheduled_time && <span>📅 {new Date(event.scheduled_time).toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>}
                         </div>
                       </a>
                     </li>
@@ -488,6 +489,7 @@ export default function LiblinkPublicPage() {
                           <span>⏱ {event.duration || '--'} minutes</span>
                           <span>Location: {event.location === 'google_meet' ? 'Google Meet' : event.location_details}</span>
                           {event.max_participants && <span>Max: {event.max_participants}</span>}
+                          {event.scheduled_time && <span>📅 {new Date(event.scheduled_time).toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>}
                         </div>
                       </a>
                     </li>
@@ -589,6 +591,7 @@ export default function LiblinkPublicPage() {
                           <span>⏱ {event.duration || '--'} minutes</span>
                           <span>Location: {event.location === 'google_meet' ? 'Google Meet' : event.location_details}</span>
                           {event.max_participants && <span>Max: {event.max_participants}</span>}
+                          {event.scheduled_time && <span>📅 {new Date(event.scheduled_time).toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>}
                         </div>
                       </a>
                     </li>
@@ -632,7 +635,14 @@ export default function LiblinkPublicPage() {
 
       {/* Inline Booking Modal */}
       {isBookingModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsBookingModalOpen(false);
+            }
+          }}
+        >
           <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md mx-4">
             <div className="text-lg font-semibold mb-2">Book a meeting</div>
             <div className="text-sm text-gray-600 mb-4">
