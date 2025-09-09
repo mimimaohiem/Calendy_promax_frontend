@@ -134,27 +134,67 @@ export default function RatingPage() {
         });
     };
 
+    const emojiSteps = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+    const emojiMap: Record<number, string> = {
+        0: '💀',
+        10: '😫',
+        20: '😣',
+        30: '😞',
+        40: '😕',
+        50: '😐',
+        60: '🙂',
+        70: '😊',
+        80: '😀',
+        90: '😍',
+        100: '🤩',
+    };
+
+    const getEmojiForRating = (value: number) => {
+        const nearest = Math.min(100, Math.max(0, Math.round(value / 10) * 10));
+        return emojiMap[nearest] ?? '😐';
+    };
+
+    const getThumbUrl = (value: number) => {
+        const emoji = getEmojiForRating(value);
+        const svg = `
+<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'>
+  <rect width='36' height='36' rx='18' fill='white'/>
+  <text x='50%' y='56%' font-size='22' text-anchor='middle' dominant-baseline='middle'>${emoji}</text>
+  <rect x='0.5' y='0.5' width='35' height='35' rx='17.5' fill='none' stroke='%23228be6' stroke-width='1'/>
+</svg>`;
+        const encoded = encodeURIComponent(svg);
+        return `url("data:image/svg+xml;utf8,${encoded}")`;
+    };
+
     return (
         <div className="min-h-screen bg-gray-50 py-12">
             <style jsx>{`
                 .slider::-webkit-slider-thumb {
                     appearance: none;
-                    height: 20px;
-                    width: 20px;
+                    height: 36px;
+                    width: 36px;
                     border-radius: 50%;
-                    background: #3b82f6;
+                    background-color: transparent;
+                    background-image: var(--thumb-url);
+                    background-repeat: no-repeat;
+                    background-position: center;
+                    background-size: contain;
                     cursor: pointer;
-                    border: 2px solid #ffffff;
-                    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+                    border: none;
+                    box-shadow: none;
                 }
                 .slider::-moz-range-thumb {
-                    height: 20px;
-                    width: 20px;
+                    height: 36px;
+                    width: 36px;
                     border-radius: 50%;
-                    background: #3b82f6;
+                    background-color: transparent;
+                    background-image: var(--thumb-url);
+                    background-repeat: no-repeat;
+                    background-position: center;
+                    background-size: contain;
                     cursor: pointer;
-                    border: 2px solid #ffffff;
-                    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+                    border: none;
+                    box-shadow: none;
                 }
             `}</style>
             <div className="max-w-2xl mx-auto px-4">
@@ -266,23 +306,27 @@ export default function RatingPage() {
                 {/* Rating Form */}
                 <div className="bg-white rounded-lg shadow-sm p-6">
                     <form onSubmit={handleSubmit} className="space-y-6">
-                        {/* Rating Slider */}
+                        {/* Rating Slider with Emoji Thumb Overlay */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-3">
-                                How would you rate your experience? (0-100)
+                                Drag to rate your experience (0–100)
                             </label>
                             <div className="px-4">
-                                <input
-                                    type="range"
-                                    min="0"
-                                    max="100"
-                                    value={rating}
-                                    onChange={(e) => setRating(parseInt(e.target.value))}
-                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
-                                    style={{
-                                        background: `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${rating}%, #e5e7eb ${rating}%, #e5e7eb 100%)`
-                                    }}
-                                />
+                                <div className="relative">
+                                    <input
+                                        type="range"
+                                        min="0"
+                                        max="100"
+                                        value={rating}
+                                        onChange={(e) => setRating(parseInt(e.target.value))}
+                                        className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
+                                        style={{
+                                            background: `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${rating}%, #e5e7eb ${rating}%, #e5e7eb 100%)`,
+                                            // @ts-ignore - CSS var for custom thumb image
+                                            ['--thumb-url' as any]: getThumbUrl(rating),
+                                        }}
+                                    />
+                                </div>
                                 <div className="flex justify-between text-xs text-gray-500 mt-1">
                                     <span>0</span>
                                     <span>25</span>
