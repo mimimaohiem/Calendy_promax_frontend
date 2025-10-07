@@ -7,6 +7,7 @@ import { EventType, Booking } from '@/types/api';
 import { Button, Input } from '@/components/common';
 import { Loading } from '@/components/common';
 import { cn } from '@/utils/cn';
+import PaymentQRCode from '@/components/PaymentQRCode';
 
 const daysOfWeek = [
   { label: 'Sun', value: 0 },
@@ -121,6 +122,12 @@ export default function OneToOneBookingPage() {
     message: '',
     type: 'error'
   });
+  const [confirmModal, setConfirmModal] = useState<{
+    isOpen: boolean;
+  }>({
+    isOpen: false
+  });
+  const [createdBooking, setCreatedBooking] = useState<Booking | null>(null);
 
   useEffect(() => {
     if (isFirstRender.current) {
@@ -399,6 +406,33 @@ export default function OneToOneBookingPage() {
     }));
   };
 
+  const handleButtonClick = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!eventType || !selectedDate) return;
+
+    // Check if the selected date/time has already passed
+    const selectedDateTime = new Date(`${selectedDate.toLocaleDateString('en-CA')}T${isCustomTime ? formData.custom_start_time : formData.selected_time}`);
+    const now = new Date();
+    
+    if (now >= selectedDateTime) {
+      setModal({
+        isOpen: true,
+        title: 'Booking Not Available',
+        message: 'You cannot book a time slot that has already passed.',
+        type: 'error'
+      });
+      return;
+    }
+
+    // For paid events, show confirmation modal
+    if (eventType.is_paid) {
+      setConfirmModal({ isOpen: true });
+    } else {
+      // For free events, submit directly
+      handleSubmit(e);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!eventType || !selectedDate) return;
@@ -428,15 +462,26 @@ export default function OneToOneBookingPage() {
         selected_time: isCustomTime ? formData.custom_start_time : formData.selected_time
       };
 
-      const res = await bookingApi.create(bookingData);
-      if (res.status === 'success') {
-        setModal({
-          isOpen: true,
-          title: 'Booking Confirmed',
-          message: 'Your booking has been confirmed. You will receive a confirmation email shortly.',
-          type: 'success'
-        });
-      } else {
+       const res = await bookingApi.create(bookingData);
+       if (res.status === 'success') {
+         const newlyCreated = res.data as unknown as Booking;
+         setCreatedBooking(newlyCreated || null);
+         if (eventType.is_paid) {
+           setModal({
+             isOpen: true,
+             title: 'Booking Submitted',
+             message: 'Your booking has been submitted. Please wait for the host to confirm your payment. You will receive a confirmation email once approved.',
+             type: 'success'
+           });
+         } else {
+           setModal({
+             isOpen: true,
+             title: 'Booking Confirmed',
+             message: 'Your booking has been confirmed. You will receive a confirmation email shortly.',
+             type: 'success'
+           });
+         }
+       } else {
         setModal({
           isOpen: true,
           title: 'Booking Failed',
@@ -460,6 +505,60 @@ export default function OneToOneBookingPage() {
     setModal(prev => ({ ...prev, isOpen: false }));
     if (modal.type === 'success') {
       router.push('/');
+    }
+  };
+
+  const handleConfirmBooking = async () => {
+    setConfirmModal({ isOpen: false });
+    setIsSubmitting(true);
+    setError('');
+
+    if (!eventType || !selectedDate) {
+      setModal({
+        isOpen: true,
+        title: 'Booking Failed',
+        message: 'Missing required information. Please try again.',
+        type: 'error'
+      });
+      setIsSubmitting(false);
+      return;
+    }
+
+    try {
+      const bookingData = {
+        ...formData,
+        event_type_id: eventType.id,
+        selected_date: selectedDate.toLocaleDateString('en-CA'),
+        selected_time: isCustomTime ? formData.custom_start_time : formData.selected_time
+      };
+
+      const res = await bookingApi.create(bookingData);
+      if (res.status === 'success') {
+        const newlyCreated = res.data as unknown as Booking;
+        setCreatedBooking(newlyCreated || null);
+        setModal({
+          isOpen: true,
+          title: 'Booking Submitted',
+          message: 'Your booking has been submitted. Please wait for the host to confirm your payment. You will receive a confirmation email once approved.',
+          type: 'success'
+        });
+      } else {
+        setModal({
+          isOpen: true,
+          title: 'Booking Failed',
+          message: res.message || 'Failed to submit booking. Please try again.',
+          type: 'error'
+        });
+      }
+    } catch (error: any) {
+      setModal({
+        isOpen: true,
+        title: 'Booking Failed',
+        message: error.response?.data?.message || 'Failed to submit booking. Please try again.',
+        type: 'error'
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -685,7 +784,7 @@ export default function OneToOneBookingPage() {
               <div>
                 <div className="bg-white rounded-lg border border-gray-200 p-4 sm:p-6">
                   <h2 className="text-base sm:text-lg font-semibold text-gray-900 mb-4 sm:mb-6">Enter Details</h2>
-                  <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+                  <form onSubmit={handleButtonClick} className="space-y-4 sm:space-y-6">
                     <div>
                       <label htmlFor="booker_name" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
                         Name
@@ -754,12 +853,31 @@ export default function OneToOneBookingPage() {
                       </div>
                     )}
 
+                    {/* Payment QR Code for paid events */}
+                    {eventType.is_paid && selectedDate && selectedTime && (
+                      <PaymentQRCode
+                        bankName={eventType.bank_name || ''}
+                        bankAccountName={eventType.bank_account_name || ''}
+                        bankAccountNumber={eventType.bank_account_number || ''}
+                        amount={parseFloat(String(eventType.price || '0'))}
+                        currency={eventType.currency || 'USD'}
+                        eventName={eventType.name}
+                        guestName={formData.booker_name}
+                        guestEmail={formData.booker_email}
+                        guestPhone={formData.booker_phone}
+                        className="mt-4"
+                      />
+                    )}
+
+
                     <Button
                       type="submit"
                       className="btn btn-primary w-full text-sm sm:text-base"
                       disabled={!selectedDate || !selectedTime || isSubmitting}
                     >
-                      {isSubmitting ? 'Confirming...' : 'Confirm Booking'}
+                      {isSubmitting ? 'Confirming...' : 
+                        eventType.is_paid ? 'Confirm Payment Transfer' : 'Book Now'
+                      }
                     </Button>
                   </form>
                 </div>
@@ -776,6 +894,43 @@ export default function OneToOneBookingPage() {
         message={modal.message}
         type={modal.type}
       />
+
+      {/* Confirmation Modal for Paid Events */}
+      {confirmModal.isOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
+            <div className="text-center">
+              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">Confirm Booking</h3>
+              <p className="text-gray-600 mb-6">
+                Please confirm that you have completed the payment transfer. Your booking will be submitted and you will receive a confirmation email once the host approves your payment.
+              </p>
+              <div className="flex gap-3 justify-center">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setConfirmModal({ isOpen: false })}
+                  className="px-6 py-2 bg-gray-200 text-gray-800 hover:bg-gray-300 rounded-md font-medium transition-colors"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleConfirmBooking}
+                  isLoading={isSubmitting}
+                  className="px-6 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-md font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isSubmitting ? 'Confirming...' : 'Confirm Booking'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 } 

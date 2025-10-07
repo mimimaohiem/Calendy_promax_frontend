@@ -52,11 +52,20 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
-      router.push('/dashboard');
+
+      // Check for returnUrl in query params
+      const searchParams = new URLSearchParams(window.location.search);
+      const returnUrl = searchParams.get('returnUrl');
+
+      if (returnUrl) {
+        router.push(decodeURIComponent(returnUrl));
+      } else {
+        router.push('/dashboard');
+      }
     } catch (err: any) {
       console.error('Login error:', err);
       const errorMessage = err.response?.data?.message || err.message || 'Login failed';
-      
+
       // Handle account not activated error
       if (err.response?.status === 403 && errorMessage.includes('not activated')) {
         setError('Your account is not activated. Please check your email for the verification link.');
