@@ -24,8 +24,16 @@ export default function Header() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   
-  // Check if user is admin
-  const isAdmin = typeof window !== 'undefined' && localStorage.getItem('role') === 'admin';
+  // Hydration-safe admin check
+  const [mounted, setMounted] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    try {
+      const role = typeof window !== 'undefined' ? localStorage.getItem('role') : null;
+      setIsAdmin(role === 'admin');
+    } catch {}
+  }, []);
   
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -42,7 +50,7 @@ export default function Header() {
 
   return (
     <nav className="bg-gray-200 backdrop-blur-md border-b border-gray-300 sticky top-0 z-50">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[95vw] px-4">
         <div className="flex h-16 justify-between items-center">
           {/* Logo - Cố định bên trái */}
           <div className="flex-shrink-0">
@@ -51,8 +59,8 @@ export default function Header() {
             </Link>
           </div>
 
-          {/* Navigation - Scroll ngang trên mobile (ẩn cho admin) */}
-          {!isAdmin && (
+          {/* Navigation - Scroll ngang trên mobile (ẩn cho admin; delay until mounted to avoid hydration mismatch) */}
+          {mounted && !isAdmin && (
             <div className="flex-1 mx-4 overflow-x-auto whitespace-nowrap scrollbar-hide">
               <div className="inline-flex space-x-4 py-2">
                 {navigation.map((item) => (

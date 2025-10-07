@@ -460,3 +460,15 @@ export const liblinkApi = {
 };
 
 export { api }; 
+
+// Admin API
+export const adminApi = {
+  getEvents: async (params?: { page?: number; per_page?: number; search?: string; creator_id?: number }) => {
+    const response = await api.get('/admin/events', { params });
+    return response.data;
+  },
+  getEvent: async (id: number) => {
+    const response = await api.get(`/admin/events/${id}`);
+    return response.data;
+  },
+};
