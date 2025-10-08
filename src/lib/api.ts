@@ -471,4 +471,8 @@ export const adminApi = {
     const response = await api.get(`/admin/events/${id}`);
     return response.data;
   },
+  getUsers: async (params?: { page?: number; per_page?: number; search?: string; role?: string }) => {
+    const response = await api.get('/admin/users', { params });
+    return response.data;
+  },
 };
