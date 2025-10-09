@@ -70,16 +70,12 @@ export function middleware(request: NextRequest) {
     
     const role = request.cookies.get('role')?.value;
     if (role !== 'admin') {
-      console.log(11111);
-      
       // Không phải admin → redirect về dashboard ngay lập tức
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
 
     // Nếu admin truy cập /admin root → chuyển sang /admin/events
-    if (pathname === '/admin') {
-      console.log(22222);
-      
+    if (pathname === '/admin') {   
       return NextResponse.redirect(new URL('/admin/events', request.url));
     }
   }

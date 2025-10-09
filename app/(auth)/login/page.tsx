@@ -89,7 +89,6 @@ export default function LoginPage() {
   };
 
   const handleGoogleLogin = async () => {
-    console.log('ád1223ád');
     
     if (googleLoginInitiated) {
       return;
@@ -99,12 +98,6 @@ export default function LoginPage() {
 
     try {
       const response = await authApi.googleLogin();
-      console.log("DATA1#####",response.data);
-      console.log("DATA2#####",response.status);
-      console.log("DATA3#####",response.message);
-      console.log("DATA4#####",response);
-      
-      
       if (response.status === 'success' && response.data?.url) {
         window.location.href = response.data.url;
       } else {
