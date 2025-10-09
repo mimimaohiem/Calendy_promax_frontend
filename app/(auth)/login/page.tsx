@@ -89,6 +89,8 @@ export default function LoginPage() {
   };
 
   const handleGoogleLogin = async () => {
+    console.log('ád1223ád');
+    
     if (googleLoginInitiated) {
       return;
     }
