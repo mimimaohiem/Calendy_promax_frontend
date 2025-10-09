@@ -97,10 +97,10 @@ export default function LoginPage() {
 
     try {
       const response = await authApi.googleLogin();
-      console.log(response.data);
-      console.log(response.status);
-      console.log(response.message);
-      console.log(response);
+      console.log("DATA1#####",response.data);
+      console.log("DATA2#####",response.status);
+      console.log("DATA3#####",response.message);
+      console.log("DATA4#####",response);
       
       
       if (response.status === 'success' && response.data?.url) {
