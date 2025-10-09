@@ -147,10 +147,12 @@ export const authApi = {
     localStorage.removeItem('user');
     localStorage.removeItem('returnUrl');
     localStorage.removeItem('isLinkingGoogle');
+    localStorage.removeItem('role');
     
     // Clear cookies
     deleteCookie('token');
     deleteCookie('user');
+    deleteCookie('role');
     
     return response.data;
   },
