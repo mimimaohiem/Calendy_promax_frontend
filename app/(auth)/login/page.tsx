@@ -97,6 +97,12 @@ export default function LoginPage() {
 
     try {
       const response = await authApi.googleLogin();
+      console.log(response.data);
+      console.log(response.status);
+      console.log(response.message);
+      console.log(response);
+      
+      
       if (response.status === 'success' && response.data?.url) {
         window.location.href = response.data.url;
       } else {
