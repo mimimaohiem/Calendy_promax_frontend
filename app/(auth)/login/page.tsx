@@ -51,8 +51,28 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      await login(email, password);
-      router.push('/dashboard');
+      const { user, token } = await login(email, password);
+      // Sau khi login, fetch lại /user để chắc chắn có role từ backend
+      let resolvedUser = user;
+      try {
+        const me = await authApi.getUser();
+        if (me.status === 'success' && me.data) {
+          resolvedUser = me.data as any;
+        }
+      } catch {}
+      // Lưu trữ cho trang /admin đang kiểm tra localStorage
+      try {
+        localStorage.setItem('token', token);
+        if ((resolvedUser as any)?.role) {
+          localStorage.setItem('role', (resolvedUser as any).role as string);
+        }
+      } catch {}
+      // Điều hướng theo vai trò
+      if ((resolvedUser as any)?.role === 'admin') {
+        router.push('/admin');
+      } else {
+        router.push('/dashboard');
+      }
     } catch (err: any) {
       console.error('Login error:', err);
       const errorMessage = err.response?.data?.message || err.message || 'Login failed';

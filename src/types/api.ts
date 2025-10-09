@@ -17,6 +17,7 @@ export interface User {
   profile_completed?: boolean;
   google_id?: string;
   auth_providers?: AuthProvider[];
+  role?: 'admin' | 'user';
   created_at: string;
   updated_at: string;
 }

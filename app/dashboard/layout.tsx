@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi } from '@/lib/api';
 import ProfileCompletionModal from '@/components/ProfileCompletionModal';
+import { useRouter } from 'next/navigation';
 
 export default function DashboardLayout({
   children,
@@ -12,10 +13,18 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const { user } = useAuth();
+  const router = useRouter();
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Chặn admin truy cập dashboard
+    const role = localStorage.getItem('role');
+    if (role === 'admin') {
+      router.push('/admin');
+      return;
+    }
+
     const checkProfileCompletion = async () => {
       if (!user) return;
 
@@ -35,7 +44,7 @@ export default function DashboardLayout({
     };
 
     checkProfileCompletion();
-  }, [user]);
+  }, [user, router]);
 
   return (
     <div className="min-h-screen bg-transparent">

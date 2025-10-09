@@ -24,6 +24,17 @@ export default function Header() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   
+  // Hydration-safe admin check
+  const [mounted, setMounted] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+    try {
+      const role = typeof window !== 'undefined' ? localStorage.getItem('role') : null;
+      setIsAdmin(role === 'admin');
+    } catch {}
+  }, []);
+  
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && event.target instanceof Node && !dropdownRef.current.contains(event.target)) {
@@ -39,7 +50,7 @@ export default function Header() {
 
   return (
     <nav className="bg-gray-200 backdrop-blur-md border-b border-gray-300 sticky top-0 z-50">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[95vw] px-4">
         <div className="flex h-16 justify-between items-center">
           {/* Logo - Cố định bên trái */}
           <div className="flex-shrink-0">
@@ -48,39 +59,41 @@ export default function Header() {
             </Link>
           </div>
 
-          {/* Navigation - Scroll ngang trên mobile */}
-          <div className="flex-1 mx-4 overflow-x-auto whitespace-nowrap scrollbar-hide">
-            <div className="inline-flex space-x-4 py-2">
-              {navigation.map((item) => (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  className={cn(
-                    'inline-flex items-center px-3 py-2 text-sm font-medium rounded-full transition-all duration-200',
-                    pathname === item.href
-                      ? 'bg-[#00223E]/10 text-[#00223E]'
-                      : 'text-gray-600 hover:bg-gray-300 hover:text-gray-900'
-                  )}
-                >
-                  <svg
-                    className="mr-2 h-5 w-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
+          {/* Navigation - Scroll ngang trên mobile (ẩn cho admin; delay until mounted to avoid hydration mismatch) */}
+          {mounted && !isAdmin && (
+            <div className="flex-1 mx-4 overflow-x-auto whitespace-nowrap scrollbar-hide">
+              <div className="inline-flex space-x-4 py-2">
+                {navigation.map((item) => (
+                  <Link
+                    key={item.name}
+                    href={item.href}
+                    className={cn(
+                      'inline-flex items-center px-3 py-2 text-sm font-medium rounded-full transition-all duration-200',
+                      pathname === item.href
+                        ? 'bg-[#00223E]/10 text-[#00223E]'
+                        : 'text-gray-600 hover:bg-gray-300 hover:text-gray-900'
+                    )}
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d={item.icon}
-                    />
-                  </svg>
-                  {item.name}
-                </Link>
-              ))}
+                    <svg
+                      className="mr-2 h-5 w-5"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d={item.icon}
+                      />
+                    </svg>
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Avatar và nút logout - Cố định bên phải */}
           <div className="flex-shrink-0 flex items-center" ref={dropdownRef}>

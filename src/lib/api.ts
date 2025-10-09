@@ -107,7 +107,29 @@ export const authApi = {
   login: async (data: LoginRequest): Promise<ApiResponse<{ token: string; user: User }>> => {
     console.log('API Request:', { url: '/login', method: 'POST', data });
     const response = await api.post('/login', data);
-    return response.data;
+    const result = response.data as ApiResponse<{ token: string; user: User }>; 
+    // Lưu role vào cookie để middleware có thể đọc khi SSR
+    try {
+      const token = (result as any)?.data?.token;
+      const role = (result as any)?.data?.user?.role as string | undefined;
+      if (token) {
+        setCookie('token', token, {
+          maxAge: 60 * 60 * 24 * 7,
+          path: '/',
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+        });
+      }
+      if (role) {
+        setCookie('role', role, {
+          maxAge: 60 * 60 * 24 * 7,
+          path: '/',
+          secure: process.env.NODE_ENV === 'production',
+          sameSite: 'lax',
+        });
+      }
+    } catch {}
+    return result;
   },
 
   register: async (data: RegisterRequest): Promise<ApiResponse<{ token: string; user: User }>> => {
@@ -246,6 +268,18 @@ export const authApi = {
       return response.data;
     } catch (error) {
       console.error('Error checking username:', error);
+      throw error;
+    }
+  },
+
+  // Admin API
+  checkAdminAccess: async (): Promise<ApiResponse<{ isAdmin: boolean; user: User }>> => {
+    try {
+      console.log('API Request: Checking admin access');
+      const response = await api.get('/admin');
+      return response.data;
+    } catch (error) {
+      console.error('Error checking admin access:', error);
       throw error;
     }
   },
@@ -426,3 +460,19 @@ export const liblinkApi = {
 };
 
 export { api }; 
+
+// Admin API
+export const adminApi = {
+  getEvents: async (params?: { page?: number; per_page?: number; search?: string; creator_id?: number }) => {
+    const response = await api.get('/admin/events', { params });
+    return response.data;
+  },
+  getEvent: async (id: number) => {
+    const response = await api.get(`/admin/events/${id}`);
+    return response.data;
+  },
+  getUsers: async (params?: { page?: number; per_page?: number; search?: string; role?: string }) => {
+    const response = await api.get('/admin/users', { params });
+    return response.data;
+  },
+};

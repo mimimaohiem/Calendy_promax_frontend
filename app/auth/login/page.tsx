@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { authApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button, Input, Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/common';
 
@@ -22,8 +23,28 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      await login(formData.email, formData.password);
-      router.push('/dashboard');
+      const { user, token } = await login(formData.email, formData.password);
+      // Sau khi login, fetch lại /user để chắc chắn có role từ backend
+      let resolvedUser = user;
+      try {
+        const me = await authApi.getUser();
+        if (me.status === 'success' && me.data) {
+          resolvedUser = me.data as any;
+        }
+      } catch {}
+      // Persist for admin page guard which checks localStorage
+      try {
+        localStorage.setItem('token', token);
+        if ((resolvedUser as any)?.role) {
+          localStorage.setItem('role', (resolvedUser as any).role as string);
+        }
+      } catch {}
+      // Redirect based on role
+      if ((resolvedUser as any)?.role === 'admin') {
+        router.push('/admin');
+      } else {
+        router.push('/dashboard');
+      }
     } catch (err) {
       setError('Invalid email or password');
     } finally {
