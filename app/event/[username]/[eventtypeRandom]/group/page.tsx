@@ -532,21 +532,6 @@ export default function GroupBookingPage() {
        if (res.status === 'success') {
          const newlyCreated = res.data as unknown as Booking;
          setCreatedBooking(newlyCreated || null);
-         if (eventType.is_paid) {
-           setModal({
-             isOpen: true,
-             title: 'Booking Submitted',
-             message: 'Your booking has been submitted. Please wait for the host to confirm your payment. You will receive a confirmation email once approved.',
-             type: 'success'
-           });
-         } else {
-           setModal({
-             isOpen: true,
-             title: 'Success',
-             message: 'Your booking has been confirmed!',
-             type: 'success'
-           });
-         }
        }
     } catch (error: any) {
       console.error('Failed to create booking:', error);
@@ -1038,19 +1023,19 @@ export default function GroupBookingPage() {
               <div className="flex gap-3 justify-center">
                 <Button
                   type="button"
-                  variant="secondary"
-                  onClick={() => setConfirmModal({ isOpen: false })}
-                  className="px-6 py-2 bg-gray-200 text-gray-800 hover:bg-gray-300 rounded-md font-medium transition-colors"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
                   onClick={handleConfirmBooking}
                   isLoading={isSubmitting}
                   className="px-6 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-md font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? 'Confirming...' : 'Confirm Booking'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setConfirmModal({ isOpen: false })}
+                  className="px-6 py-2 bg-gray-200 text-gray-800 hover:bg-gray-300 rounded-md font-medium transition-colors"
+                >
+                  Cancel
                 </Button>
               </div>
             </div>

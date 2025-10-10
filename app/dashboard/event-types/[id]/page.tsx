@@ -103,8 +103,8 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     recurring_end_date: null,
     // Pricing defaults
     is_paid: false,
-    price: 0,
-    currency: 'USD',
+    price: 100000,
+    currency: 'VND',
     // Bank information defaults
     bank_name: '',
     bank_account_name: '',
@@ -241,8 +241,8 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
           recurring_end_date: eventType.recurrence_end_date || null,
           // Pricing fields - set defaults for existing events
           is_paid: (eventType as any).is_paid || false,
-          price: (eventType as any).price || 0,
-          currency: (eventType as any).currency || 'USD',
+          price: (eventType as any).price || 100000,
+          currency: (eventType as any).currency || 'VND',
           // Bank information fields
           bank_name: (eventType as any).bank_name || '',
           bank_account_name: (eventType as any).bank_account_name || '',
@@ -1107,7 +1107,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                       variant={formData.is_paid ? 'primary' : 'secondary'}
                       size="sm"
                       className={formData.is_paid ? 'btn-primary' : 'btn-secondary'}
-                      onClick={() => setFormData(prev => ({ ...prev, is_paid: true, price: prev.price || 25 }))}
+                      onClick={() => setFormData(prev => ({ ...prev, is_paid: true, price: prev.price || 100000 }))}
                     >
                       <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -1196,9 +1196,8 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                           onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
                           className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
                         >
-                          <option value="USD">USD</option>
-                          <option value="EUR">EUR</option>
                           <option value="VND">VND</option>
+                          <option value="USD">USD</option>
                         </select>
                       </div>
                     </div>

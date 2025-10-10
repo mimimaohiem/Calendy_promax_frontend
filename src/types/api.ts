@@ -85,11 +85,16 @@ export interface Booking {
   selected_date: string;
   selected_time: string;
   status: 'pending' | 'paid' | 'confirmed' | 'cancelled' | 'rescheduled' | 'completed';
+  payment_status: 'pending' | 'paid' | 'free';
+  is_checked_in: boolean;
   created_at: string;
   updated_at: string;
   event_type: EventType;
   creator?: User;
   meet_link?: string;
+  confirmation_token?: string;
+  checkin_token?: string;
+  payment_proof_note?: string;
 }
 
 export interface LoginRequest {

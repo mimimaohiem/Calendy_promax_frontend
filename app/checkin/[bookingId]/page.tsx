@@ -83,9 +83,9 @@ export default function CheckInPage() {
       if (response.status === 'success') {
         setSuccess('Check-in successful! Welcome to the event.');
 
-        // Redirect sau 2 giây
         setTimeout(() => {
-          router.push('/');
+          const redirectUrl = response.data?.redirect_url;
+          window.location.href = redirectUrl;
         }, 2000);
       } else {
         setError(response.message || 'Check-in failed. Please try again.');
@@ -143,7 +143,7 @@ export default function CheckInPage() {
             </div>
             <h2 className="text-xl font-semibold text-gray-900 mb-2">Check-in Successful!</h2>
             <p className="text-gray-600 mb-6">{success}</p>
-            <p className="text-sm text-gray-500">Redirecting to home page...</p>
+            <p className="text-sm text-gray-500">Redirecting to bookings page...</p>
           </div>
         </div>
       </div>

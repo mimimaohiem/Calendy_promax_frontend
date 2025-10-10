@@ -274,6 +274,12 @@ export const bookingApi = {
     return response.data;
   },
 
+  getByEventType: async (eventTypeId: number, searchTerm?: string): Promise<ApiResponse<Booking[]>> => {
+    const params = searchTerm ? { search: searchTerm } : {};
+    const response = await api.get(`/bookings/event-type/${eventTypeId}`, { params });
+    return response.data;
+  },
+
   getOne: async (id: number): Promise<ApiResponse<Booking>> => {
     const response = await api.get(`/bookings/${id}`);
     return response.data;
@@ -306,8 +312,19 @@ export const bookingApi = {
   },
 
   delete: async (id: number): Promise<void> => {
-    console.log('API Request:', { url: `/bookings/${id}`, method: 'DELETE' });
     await api.delete(`/bookings/${id}`);
+  },
+
+  getCheckInUrl: async (id: number): Promise<ApiResponse<{
+    booking_id: number;
+    checkin_token: string;
+    checkin_url: string;
+    booker_name: string;
+    booker_email: string;
+    is_checked_in: boolean;
+  }>> => {
+    const response = await api.get(`/bookings/${id}/checkin-url`);
+    return response.data;
   },
 
 };
@@ -403,6 +420,18 @@ export const checkInApi = {
   checkInByToken: async (token: string): Promise<ApiResponse<any>> => {
     // ✅ Use api (with auth token) instead of publicApi
     const response = await api.post(`/checkin/${token}`);
+    return response.data;
+  },
+
+  bulkCheckIn: async (bookingIds: string[]): Promise<ApiResponse<any>> => {
+    // ✅ Bulk check-in multiple bookings (for hosts)
+    const response = await api.post('/bookings/bulk-checkin', { booking_ids: bookingIds });
+    return response.data;
+  },
+
+  bulkConfirmPayment: async (bookingIds: string[]): Promise<ApiResponse<any>> => {
+    // ✅ Bulk confirm payment for multiple bookings (for hosts)
+    const response = await api.post('/bookings/bulk-confirm-payment', { booking_ids: bookingIds });
     return response.data;
   },
 };
