@@ -56,8 +56,6 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [showGooglePopup, setShowGooglePopup] = useState(false);
-  const [showTelegramInstructions, setShowTelegramInstructions] = useState(false);
-  const [isGettingChatId, setIsGettingChatId] = useState(false);
   const [notification, setNotification] = useState<{
     show: boolean;
     message: string;
@@ -282,13 +280,6 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
 
     // Validation for paid events
     if (formData.is_paid) {
-      if (!user?.telegram_chat_id) {
-        setError('Telegram Chat ID is required for paid events. Please set it up in Settings first.');
-        setShowTelegramInstructions(true);
-        setIsSaving(false);
-        return;
-      }
-
       if (!formData.price || formData.price <= 0) {
         setError('Please enter a valid price for paid events.');
         setIsSaving(false);
@@ -473,24 +464,6 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     }));
   };
 
-  const handleGetChatId = () => {
-    setIsGettingChatId(true);
-    
-    // Tạo deep link để mở Telegram bot
-    const botUsername = 'LiblotBot';
-    const deepLink = `https://t.me/${botUsername}?start`;
-    
-    // Mở Telegram
-    window.open(deepLink, '_blank');
-    
-    // Hiển thị hướng dẫn
-    setShowTelegramInstructions(true);
-    
-    // Tự động ẩn loading sau 3 giây
-    setTimeout(() => {
-      setIsGettingChatId(false);
-    }, 3000);
-  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1395,44 +1368,6 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
         />
       )}
 
-      {/* Telegram Instructions Modal */}
-      {showTelegramInstructions && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-medium text-gray-900 mb-4">📱 How to get your Telegram Chat ID:</h3>
-            
-            <div className="space-y-3 text-sm text-gray-700">
-              <div className="p-3 bg-green-50 border border-green-200 rounded">
-                <h4 className="font-medium text-green-900 mb-1">🚀 Quick Method:</h4>
-                <ol className="list-decimal list-inside space-y-1 text-green-800">
-                  <li>Click the <strong>"🤖 Get Chat ID Automatically"</strong> button above</li>
-                  <li>Telegram will open automatically with @LiblotBot</li>
-                  <li><strong>Type "/start"</strong> in the chat and send it</li>
-                  <li>Bot will reply with your Chat ID</li>
-                  <li>Copy the Chat ID and add it to your Settings</li>
-                </ol>
-              </div>
-            </div>
-
-            <div className="mt-6 flex justify-end space-x-3">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setShowTelegramInstructions(false)}
-                className="btn btn-secondary"
-              >
-                Close
-              </Button>
-              <a
-                href="/dashboard/settings"
-                className="btn btn-primary"
-              >
-                Go to Settings
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded relative" role="alert">
