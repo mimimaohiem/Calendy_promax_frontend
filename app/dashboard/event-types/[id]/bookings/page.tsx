@@ -170,10 +170,29 @@ export default function EventTypeBookingsPage({ params }: { params: { id: string
         });
         
         setBookings(updatedBookings);
-        setFilteredBookings(updatedBookings);
+        
+        // Re-apply filtering to updated bookings
+        const filtered = updatedBookings.filter(booking => {
+          const searchLower = searchTerm.toLowerCase();
+          return (
+            booking.booker_name.toLowerCase().includes(searchLower) ||
+            booking.booker_email.toLowerCase().includes(searchLower) ||
+            booking.booker_phone?.toLowerCase().includes(searchLower) ||
+            booking.selected_date?.includes(searchLower) ||
+            booking.selected_time?.toLowerCase().includes(searchLower)
+          );
+        });
+        setFilteredBookings(filtered);
         setSelectedBookings([]);
+        
+        // Show success message
+        alert(`Check-in completed successfully for ${response.data.summary.success} booking(s)`);
+      } else {
+        alert('Failed to complete check-in. Please try again.');
       }
     } catch (error: any) {
+      console.error('Bulk check-in error:', error);
+      alert('An error occurred while completing check-in. Please try again.');
     } finally {
       setIsBulkCheckInProcessing(false);
     }
@@ -192,8 +211,19 @@ export default function EventTypeBookingsPage({ params }: { params: { id: string
         const updatedBookings = bookings.map(booking => {
           const result = response.data.results.find((r: any) => parseInt(r.booking_id) === booking.id);
           if (result && result.status === 'success') {
-            // If guest already checked in, set status to completed
+            
+            // Check if backend updated status to completed
+            if (result.message && result.message.includes('completed')) {
+              return {
+                ...booking,
+                status: 'completed' as const,
+                payment_status: 'paid' as const
+              };
+            }
+            
+            // Otherwise, use the original logic
             const newStatus = booking.is_checked_in ? 'completed' as const : 'confirmed' as const;
+            console.log(`Updating booking ${booking.id}: is_checked_in=${booking.is_checked_in}, new_status=${newStatus}`);
             return {
               ...booking,
               status: newStatus,
@@ -204,11 +234,28 @@ export default function EventTypeBookingsPage({ params }: { params: { id: string
         });
         
         setBookings(updatedBookings);
-        setFilteredBookings(updatedBookings);
+        
+        // Re-apply filtering to updated bookings
+        const filtered = updatedBookings.filter(booking => {
+          const searchLower = searchTerm.toLowerCase();
+          return (
+            booking.booker_name.toLowerCase().includes(searchLower) ||
+            booking.booker_email.toLowerCase().includes(searchLower) ||
+            booking.booker_phone?.toLowerCase().includes(searchLower) ||
+            booking.selected_date?.includes(searchLower) ||
+            booking.selected_time?.toLowerCase().includes(searchLower)
+          );
+        });
+        setFilteredBookings(filtered);
         setSelectedBookings([]);
+        
+        // Show success message
+        console.log(`Payment confirmed successfully for ${response.data.summary.success} booking(s)`);
+      } else {
+        console.log('Failed to confirm payment. Please try again.');
       }
     } catch (error: any) {
-      // Handle error silently
+      console.error('Bulk confirm payment error:', error);
     } finally {
       setIsBulkPaymentProcessing(false);
     }
