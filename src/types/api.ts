@@ -16,6 +16,7 @@ export interface User {
   user_name?: string;
   profile_completed?: boolean;
   google_id?: string;
+  telegram_chat_id?: string;
   auth_providers?: AuthProvider[];
   role?: 'admin' | 'user';
   created_at: string;
@@ -66,6 +67,13 @@ export interface EventType {
   creator?: User;
   user?: User;
   status: boolean;
+  // Pricing fields
+  is_paid?: boolean;
+  price?: number;
+  currency?: string;
+  bank_name?: string;
+  bank_account_name?: string;
+  bank_account_number?: string;
 }
 
 export interface Booking {
@@ -77,12 +85,17 @@ export interface Booking {
   booker_phone: string;
   selected_date: string;
   selected_time: string;
-  status: 'pending' | 'confirmed' | 'cancelled' | 'rescheduled' | 'completed';
+  status: 'pending' | 'paid' | 'confirmed' | 'cancelled' | 'rescheduled' | 'completed';
+  payment_status: 'pending' | 'paid' | 'free';
+  is_checked_in: boolean;
   created_at: string;
   updated_at: string;
   event_type: EventType;
   creator?: User;
   meet_link?: string;
+  confirmation_token?: string;
+  checkin_token?: string;
+  payment_proof_note?: string;
 }
 
 export interface LoginRequest {
@@ -104,6 +117,10 @@ export interface CreateEventTypeRequest {
   description?: string;
   type: 'one_on_one' | 'group';
   banner?: File;
+  // Pricing fields
+  is_paid?: boolean;
+  price?: number;
+  currency?: string;
   availability_rules?: {
     weekly: Array<{
       day: number;

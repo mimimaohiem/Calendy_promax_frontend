@@ -52,6 +52,7 @@ export default function LoginPage() {
 
     try {
       const { user, token } = await login(email, password);
+      
       // Sau khi login, fetch lại /user để chắc chắn có role từ backend
       let resolvedUser = user;
       try {
@@ -60,6 +61,7 @@ export default function LoginPage() {
           resolvedUser = me.data as any;
         }
       } catch {}
+      
       // Lưu trữ cho trang /admin đang kiểm tra localStorage
       try {
         localStorage.setItem('token', token);
@@ -67,8 +69,14 @@ export default function LoginPage() {
           localStorage.setItem('role', (resolvedUser as any).role as string);
         }
       } catch {}
-      // Điều hướng theo vai trò
-      if ((resolvedUser as any)?.role === 'admin') {
+      
+      // Check for returnUrl in query params first
+      const searchParams = new URLSearchParams(window.location.search);
+      const returnUrl = searchParams.get('returnUrl');
+
+      if (returnUrl) {
+        router.push(decodeURIComponent(returnUrl));
+      } else if ((resolvedUser as any)?.role === 'admin') {
         router.push('/admin');
       } else {
         router.push('/dashboard');
@@ -76,7 +84,7 @@ export default function LoginPage() {
     } catch (err: any) {
       console.error('Login error:', err);
       const errorMessage = err.response?.data?.message || err.message || 'Login failed';
-      
+
       // Handle account not activated error
       if (err.response?.status === 403 && errorMessage.includes('not activated')) {
         setError('Your account is not activated. Please check your email for the verification link.');

@@ -29,6 +29,14 @@ interface FormData {
   banner: File | null;
   recurring_type: 'none' | 'weekly' | 'monthly';
   recurring_end_date: string | null;
+  // Pricing fields
+  is_paid: boolean;
+  price: number;
+  currency: string;
+  // Bank information fields
+  bank_name: string;
+  bank_account_name: string;
+  bank_account_number: string;
 }
 
 const daysOfWeek = [
@@ -48,6 +56,8 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [showGooglePopup, setShowGooglePopup] = useState(false);
+  const [showTelegramInstructions, setShowTelegramInstructions] = useState(false);
+  const [isGettingChatId, setIsGettingChatId] = useState(false);
   const [notification, setNotification] = useState<{
     show: boolean;
     message: string;
@@ -91,6 +101,14 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     banner: null,
     recurring_type: 'none',
     recurring_end_date: null,
+    // Pricing defaults
+    is_paid: false,
+    price: 100000,
+    currency: 'VND',
+    // Bank information defaults
+    bank_name: '',
+    bank_account_name: '',
+    bank_account_number: '',
   });
   const isFirstRender = useRef(true);
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -104,6 +122,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
   useEffect(() => {
     console.log('Auth state:', { user, authLoading });
   }, [user, authLoading]);
+
 
   useEffect(() => {
     if (isFirstRender.current) {
@@ -220,6 +239,14 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
           banner: null,
           recurring_type: eventType.recurrence_type || 'none',
           recurring_end_date: eventType.recurrence_end_date || null,
+          // Pricing fields - set defaults for existing events
+          is_paid: (eventType as any).is_paid || false,
+          price: (eventType as any).price || 100000,
+          currency: (eventType as any).currency || 'VND',
+          // Bank information fields
+          bank_name: (eventType as any).bank_name || '',
+          bank_account_name: (eventType as any).bank_account_name || '',
+          bank_account_number: (eventType as any).bank_account_number || '',
         });
 
         // Set current banner URL if exists
@@ -253,6 +280,28 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     setError('');
     setNotification({ show: false, message: '', type: 'success' });
 
+    // Validation for paid events
+    if (formData.is_paid) {
+      if (!user?.telegram_chat_id) {
+        setError('Telegram Chat ID is required for paid events. Please set it up in Settings first.');
+        setShowTelegramInstructions(true);
+        setIsSaving(false);
+        return;
+      }
+
+      if (!formData.price || formData.price <= 0) {
+        setError('Please enter a valid price for paid events.');
+        setIsSaving(false);
+        return;
+      }
+
+      if (!formData.bank_name || !formData.bank_account_name || !formData.bank_account_number) {
+        setError('Please fill in all bank information for paid events.');
+        setIsSaving(false);
+        return;
+      }
+    }
+
     try {
       const formDataToSend = new FormData();
       
@@ -268,6 +317,23 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
       }
       if (formData.description) {
         formDataToSend.append('description', formData.description);
+      }
+
+      // Add pricing fields
+      formDataToSend.append('is_paid', formData.is_paid ? '1' : '0');
+      if (formData.is_paid) {
+        formDataToSend.append('price', formData.price.toString());
+        formDataToSend.append('currency', formData.currency);
+        // Add bank information for paid events
+        if (formData.bank_name) {
+          formDataToSend.append('bank_name', formData.bank_name);
+        }
+        if (formData.bank_account_name) {
+          formDataToSend.append('bank_account_name', formData.bank_account_name);
+        }
+        if (formData.bank_account_number) {
+          formDataToSend.append('bank_account_number', formData.bank_account_number);
+        }
       }
       
       if (formData.type === 'group') {
@@ -405,6 +471,25 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
       ...prev,
       location: value
     }));
+  };
+
+  const handleGetChatId = () => {
+    setIsGettingChatId(true);
+    
+    // Tạo deep link để mở Telegram bot
+    const botUsername = 'LiblotBot';
+    const deepLink = `https://t.me/${botUsername}?start`;
+    
+    // Mở Telegram
+    window.open(deepLink, '_blank');
+    
+    // Hiển thị hướng dẫn
+    setShowTelegramInstructions(true);
+    
+    // Tự động ẩn loading sau 3 giây
+    setTimeout(() => {
+      setIsGettingChatId(false);
+    }, 3000);
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -992,6 +1077,206 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
               </CardContent>
             </Card>
 
+            {/* Pricing */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Pricing</CardTitle>
+                <CardDescription>Set up payment for your event</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Free/Paid Toggle */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-3">
+                    Event Type
+                  </label>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant={!formData.is_paid ? 'primary' : 'secondary'}
+                      size="sm"
+                      className={!formData.is_paid ? 'btn-primary' : 'btn-secondary'}
+                      onClick={() => setFormData(prev => ({ ...prev, is_paid: false, price: 0 }))}
+                    >
+                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
+                      </svg>
+                      Free Event
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={formData.is_paid ? 'primary' : 'secondary'}
+                      size="sm"
+                      className={formData.is_paid ? 'btn-primary' : 'btn-secondary'}
+                      onClick={() => setFormData(prev => ({ ...prev, is_paid: true, price: prev.price || 100000 }))}
+                    >
+                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                      </svg>
+                      Paid Event
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Telegram Chat ID Warning for Paid Events - COMMENTED OUT - Now using group notifications */}
+                {/* {formData.is_paid && !user?.telegram_chat_id && (
+                  <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                    <div className="flex items-start space-x-3">
+                      <div className="flex-shrink-0">
+                        <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="text-sm font-medium text-yellow-800">
+                          Telegram Chat ID Required
+                        </h3>
+                        <div className="mt-2 text-sm text-yellow-700">
+                          <p>Paid events require Telegram notifications to confirm bookings. Please set up your Telegram Chat ID first.</p>
+                        </div>
+                        <div className="mt-4 flex space-x-3">
+                          <button
+                            type="button"
+                            onClick={handleGetChatId}
+                            disabled={isGettingChatId}
+                            className="text-sm text-green-600 hover:text-green-800 underline font-medium disabled:opacity-50"
+                          >
+                            {isGettingChatId ? '⏳ Opening Telegram...' : '🤖 Get Chat ID Automatically'}
+                          </button>
+                          <a
+                            href="/dashboard/settings"
+                            className="text-sm text-blue-600 hover:text-blue-800 underline"
+                          >
+                            Go to Settings
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )} */}
+
+                {/* Pricing Details - Only show when paid is selected */}
+                {formData.is_paid && (
+                  <div className="space-y-6 p-4 bg-gray-50 rounded-lg border">
+                    {/* Price and Currency */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label htmlFor="price" className="block text-sm font-medium text-gray-700 mb-1">
+                          Price
+                        </label>
+                        <div className="relative">
+                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <span className="text-gray-500 text-sm">$</span>
+                          </div>
+                          <input
+                            type="number"
+                            id="price"
+                            name="price"
+                            value={formData.price || ''}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              const numValue = parseFloat(value);
+                              setFormData(prev => ({ ...prev, price: isNaN(numValue) ? 0 : numValue }));
+                            }}
+                            min="0"
+                            step="0.01"
+                            className="pl-8 mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]"
+                            placeholder="0.00"
+                            required
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label htmlFor="currency" className="block text-sm font-medium text-gray-700 mb-1">
+                          Currency
+                        </label>
+                        <select
+                          id="currency"
+                          name="currency"
+                          value={formData.currency}
+                          onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value }))}
+                          className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                        >
+                          <option value="VND">VND</option>
+                          <option value="USD">USD</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Bank Information - Only show when paid is selected */}
+                    {formData.is_paid && (
+                      <div className="space-y-4">
+                        <h3 className="text-sm font-medium text-gray-700">Bank Information</h3>
+                        <div className="space-y-4">
+                          <div>
+                            <label htmlFor="bank_name" className="block text-sm font-medium text-gray-700 mb-1">
+                              Bank Name
+                            </label>
+                            <input
+                              type="text"
+                              id="bank_name"
+                              name="bank_name"
+                              value={formData.bank_name}
+                              onChange={handleInputChange}
+                              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                              placeholder="e.g., Vietcombank, Techcombank"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="bank_account_name" className="block text-sm font-medium text-gray-700 mb-1">
+                              Account Holder Name
+                            </label>
+                            <input
+                              type="text"
+                              id="bank_account_name"
+                              name="bank_account_name"
+                              value={formData.bank_account_name}
+                              onChange={handleInputChange}
+                              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                              placeholder="Full name on bank account"
+                              required
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="bank_account_number" className="block text-sm font-medium text-gray-700 mb-1">
+                              Account Number
+                            </label>
+                            <input
+                              type="text"
+                              id="bank_account_number"
+                              name="bank_account_number"
+                              value={formData.bank_account_number}
+                              onChange={handleInputChange}
+                              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                              placeholder="Bank account number"
+                              required
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                  </div>
+                )}
+
+                {/* Free Event Info */}
+                {!formData.is_paid && (
+                  <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+                    <div className="flex items-center">
+                      <svg className="w-5 h-5 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span className="text-sm text-green-800 font-medium">Free Event</span>
+                    </div>
+                    <p className="mt-1 text-sm text-green-700">
+                      This event is free for all participants. No payment processing required.
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+
             {/* Availability - Only show for one-on-one meetings */}
             {formData.type === 'one_on_one' && (
               <Card>
@@ -1108,6 +1393,45 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
             setShowGooglePopup(false);
           }}
         />
+      )}
+
+      {/* Telegram Instructions Modal */}
+      {showTelegramInstructions && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 className="text-lg font-medium text-gray-900 mb-4">📱 How to get your Telegram Chat ID:</h3>
+            
+            <div className="space-y-3 text-sm text-gray-700">
+              <div className="p-3 bg-green-50 border border-green-200 rounded">
+                <h4 className="font-medium text-green-900 mb-1">🚀 Quick Method:</h4>
+                <ol className="list-decimal list-inside space-y-1 text-green-800">
+                  <li>Click the <strong>"🤖 Get Chat ID Automatically"</strong> button above</li>
+                  <li>Telegram will open automatically with @LiblotBot</li>
+                  <li><strong>Type "/start"</strong> in the chat and send it</li>
+                  <li>Bot will reply with your Chat ID</li>
+                  <li>Copy the Chat ID and add it to your Settings</li>
+                </ol>
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end space-x-3">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setShowTelegramInstructions(false)}
+                className="btn btn-secondary"
+              >
+                Close
+              </Button>
+              <a
+                href="/dashboard/settings"
+                className="btn btn-primary"
+              >
+                Go to Settings
+              </a>
+            </div>
+          </div>
+        </div>
       )}
 
       {error && (

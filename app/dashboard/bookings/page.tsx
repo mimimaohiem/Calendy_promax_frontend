@@ -90,6 +90,7 @@ export default function BookingsPage() {
     return sortOrder === 'asc' ? comparison : -comparison;
   });
 
+
   if (isLoading) {
     return (
       

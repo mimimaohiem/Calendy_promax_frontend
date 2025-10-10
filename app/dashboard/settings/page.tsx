@@ -26,6 +26,9 @@ export default function SettingsPage() {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '');
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [tempPreviewUrl, setTempPreviewUrl] = useState<string | null>(null);
+  const [telegramChatId, setTelegramChatId] = useState(user?.telegram_chat_id || '');
+  const [showTelegramInstructions, setShowTelegramInstructions] = useState(false);
+  const [isGettingChatId, setIsGettingChatId] = useState(false);
 
   useEffect(() => {
     console.log('SettingsPage useEffect: User state changed to:', user);
@@ -33,6 +36,7 @@ export default function SettingsPage() {
       setName(user.name || '');
       setJobs(user.jobs || '');
       setUserName(user.user_name || '');
+      setTelegramChatId(user.telegram_chat_id || '');
       setPreviewUrl(user.avatar ? `${apiUrl}/assets/uploads/users/avatars/${user.avatar}` : null);
       setAuthProviders(user.auth_providers || []);
     }
@@ -129,6 +133,25 @@ export default function SettingsPage() {
     setShowPreviewModal(false);
   };
 
+  const handleGetChatId = () => {
+    setIsGettingChatId(true);
+    
+    // Tạo deep link để mở Telegram bot
+    const botUsername = 'LiblotBot';
+    const deepLink = `https://t.me/${botUsername}?start`;
+    
+    // Mở Telegram
+    window.open(deepLink, '_blank');
+    
+    // Hiển thị hướng dẫn
+    setShowTelegramInstructions(true);
+    
+    // Tự động ẩn loading sau 3 giây
+    setTimeout(() => {
+      setIsGettingChatId(false);
+    }, 3000);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -140,6 +163,10 @@ export default function SettingsPage() {
       formData.append('name', name);
       formData.append('jobs', jobs);
       formData.append('user_name', userName);
+      
+      if (telegramChatId) {
+        formData.append('telegram_chat_id', telegramChatId);
+      }
       
       if (avatar) {
         formData.append('avatar', avatar);
@@ -319,6 +346,80 @@ export default function SettingsPage() {
                     This will be used to create your unique profile URL
                   </p>
                 </div>
+
+                {/* Telegram Connection - COMMENTED OUT - Now using group notifications */}
+                {/* <div>
+                  <label htmlFor="telegramChatId" className="block text-sm font-medium text-gray-700 mb-1">
+                    Telegram Chat ID
+                  </label>
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      id="telegramChatId"
+                      value={telegramChatId}
+                      onChange={(e) => setTelegramChatId(e.target.value)}
+                      placeholder="Enter your Telegram Chat ID"
+                      className="input"
+                    />
+                    <div className="flex items-center space-x-4">
+                      <button
+                        type="button"
+                        onClick={() => setShowTelegramInstructions(!showTelegramInstructions)}
+                        className="text-sm text-blue-600 hover:text-blue-800 underline"
+                      >
+                        {showTelegramInstructions ? 'Hide' : 'How to get Telegram Chat ID?'}
+                      </button>
+                      
+                      <button
+                        type="button"
+                        onClick={handleGetChatId}
+                        disabled={isGettingChatId}
+                        className="text-sm text-green-600 hover:text-green-800 underline font-medium disabled:opacity-50"
+                      >
+                        {isGettingChatId ? '⏳ Opening Telegram...' : '🤖 Get Chat ID Automatically'}
+                      </button>
+                    </div>
+                  </div>
+                  
+                  {showTelegramInstructions && (
+                    <div className="mt-3 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <h4 className="font-medium text-blue-900 mb-2">📱 How to get your Telegram Chat ID:</h4>
+                      
+                      <div className="mb-3 p-3 bg-green-50 border border-green-200 rounded">
+                        <h5 className="font-medium text-green-900 mb-1">🚀 Quick Method (Recommended):</h5>
+                        <ol className="list-decimal list-inside space-y-1 text-sm text-green-800">
+                          <li>Click the <strong>"🤖 Get Chat ID Automatically"</strong> button above</li>
+                          <li>Telegram will open automatically with @LiblotBot</li>
+                          <li><strong>Type "/start"</strong> in the chat and send it</li>
+                          <li>Bot will reply with your Chat ID</li>
+                          <li>Copy the Chat ID and paste it in the field above</li>
+                        </ol>
+                      </div>
+
+                      <div className="mb-3 p-3 bg-blue-50 border border-blue-200 rounded">
+                        <h5 className="font-medium text-blue-900 mb-1">📱 Manual Method:</h5>
+                        <ol className="list-decimal list-inside space-y-1 text-sm text-blue-800">
+                          <li>Open Telegram app on your phone or computer</li>
+                          <li>Search for <strong>@LiblotBot</strong> and start a chat</li>
+                          <li>Send <strong>/start</strong> to the bot</li>
+                          <li>The bot will reply with your Chat ID (a number like 123456789)</li>
+                          <li>Copy that number and paste it in the field above</li>
+                        </ol>
+                      </div>
+
+                      <div className="p-2 bg-yellow-50 border border-yellow-200 rounded text-sm text-yellow-800">
+                        <strong>💡 Why do we need this?</strong><br/>
+                        This allows us to send you instant notifications when someone books your events, so you can quickly confirm or reject bookings.
+                      </div>
+                    </div>
+                  )}
+                  
+                  {telegramChatId && (
+                    <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded text-sm text-green-800">
+                      ✅ Telegram connected! You'll receive booking notifications.
+                    </div>
+                  )}
+                </div> */}
 
                 {/* Save Button */}
                 <div>

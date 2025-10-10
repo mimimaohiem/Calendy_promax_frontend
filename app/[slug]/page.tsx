@@ -728,7 +728,7 @@ export default function LiblinkPublicPage() {
                     Cancel
                   </Button>
                   <Button className="btn btn-primary" variant="secondary" type="submit" disabled={!selectedTime || bookingSubmitting} isLoading={bookingSubmitting}>
-                    Confirm Booking
+                    {oneToOneEvent?.is_paid ? 'Confirm Payment Transfer' : 'Book Now'}
                   </Button>
                 </div>
               </form>

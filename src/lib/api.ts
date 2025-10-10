@@ -22,32 +22,20 @@ const publicApi = axios.create({
   timeout: 60000
 });
 
-console.log();
 // Add token to requests if it exists
 api.interceptors.request.use((config) => {
   // Always get the latest token from cookie
   const token = getCookie('token');
   const allCookies = document.cookie;
   
-  console.log('=== API Request Details ===');
-  console.log('URL:', config.url);
-  console.log('Method:', config.method);
-  console.log('Current Token from Cookie:', token);
-  console.log('All Cookies:', allCookies);
-  console.log('Request Headers:', config.headers);
-  console.log('Authorization Header:', config.headers.Authorization);
-  console.log('Request Data:', config.data);
-  console.log('=======================');
   
   if (token) {
     // Clear any existing Authorization header
     delete config.headers.Authorization;
     // Set new Authorization header with latest token
     config.headers.Authorization = `Bearer ${token}`;
-    console.log('Set new Authorization header:', config.headers.Authorization);
   } else {
     delete config.headers.Authorization;
-    console.log('No token found, removed Authorization header');
   }
   return config;
 });
@@ -56,14 +44,6 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => {
     // Log successful responses for debugging
-    console.log('=== API Response Details ===');
-    console.log('URL:', response.config.url);
-    console.log('Status:', response.status);
-    console.log('Response Headers:', response.headers);
-    console.log('Response Data:', response.data);
-    console.log('Request Headers Used:', response.config.headers);
-    console.log('Authorization Used:', response.config.headers.Authorization);
-    console.log('=======================');
     return response;
   },
   async (error) => {
@@ -105,7 +85,6 @@ api.interceptors.response.use(
 // Auth API
 export const authApi = {
   login: async (data: LoginRequest): Promise<ApiResponse<{ token: string; user: User }>> => {
-    console.log('API Request:', { url: '/login', method: 'POST', data });
     const response = await api.post('/login', data);
     const result = response.data as ApiResponse<{ token: string; user: User }>; 
     // Lưu role vào cookie để middleware có thể đọc khi SSR
@@ -133,13 +112,11 @@ export const authApi = {
   },
 
   register: async (data: RegisterRequest): Promise<ApiResponse<{ token: string; user: User }>> => {
-    console.log('API Request:', { url: '/register', method: 'POST', data });
     const response = await api.post('/register', data);
     return response.data;
   },
 
   logout: async (): Promise<void> => {
-    console.log('API Request:', { url: '/logout', method: 'POST' });
     const response = await api.post('/logout');
     
     // Clear all auth data
@@ -158,21 +135,17 @@ export const authApi = {
   },
 
   getUser: async (): Promise<ApiResponse<User>> => {
-    console.log('API Request: Getting user data');
     const response = await api.get('/user');
-    console.log('API Response: User data', response.data);
     return response.data;
   },
 
   updateProfile: async (formData: FormData) => {
     try {
-      console.log('Sending profile update request...');
       const response = await api.post('/profile/update', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
       });
-      console.log('Profile update response:', response);
       return response;
     } catch (error) {
       console.error('Error updating profile:', error);
@@ -215,7 +188,6 @@ export const authApi = {
   
   // Update Google information
   updateGoogleInfo: async (data: { google_id: string; avatar?: string }): Promise<ApiResponse<User>> => {
-    console.log('API Request:', { url: '/user/google-info', method: 'POST', data });
     const response = await api.post('/user/google-info', data);
     return response.data;
   },
@@ -223,11 +195,8 @@ export const authApi = {
   // Google link
   googleLink: async (): Promise<ApiResponse<GoogleLoginResponse>> => {
     try {
-      console.log('Making Google link request...');
-      console.log('Current token from cookie:', getCookie('token'));
       
       const response = await api.get('/auth/google/link/redirect');
-      console.log('Google link response received:', response);
       return response.data;
     } catch (error) {
       console.error('Google link error:', error);
@@ -238,9 +207,7 @@ export const authApi = {
   // Profile completion endpoints
   checkProfileCompletion: async () => {
     try {
-      console.log('Checking profile completion...');
       const response = await api.get('/profile/completion');
-      console.log('Profile completion check response:', response);
       return response;
     } catch (error) {
       console.error('Error checking profile completion:', error);
@@ -250,13 +217,11 @@ export const authApi = {
   
   completeProfile: async (formData: FormData) => {
     try {
-      console.log('Sending profile completion request...');
       const response = await api.post('/profile/complete', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
       });
-      console.log('Profile completion response:', response);
       return response;
     } catch (error) {
       console.error('Error completing profile:', error);
@@ -290,13 +255,11 @@ export const authApi = {
 // Event Type API
 export const eventTypeApi = {
   getAll: async (): Promise<ApiResponse<EventType[]>> => {
-    console.log('API Request:', { url: '/event-types', method: 'GET' });
     const response = await api.get('/event-types');
     return response.data;
   },
 
   getBySlug: async (slug: string): Promise<ApiResponse<EventType>> => {
-    console.log('API Request:', { url: `/event-types/slug/${slug}`, method: 'GET' });
     const response = await api.get(`/event-types/slug/${slug}`);
     return response.data;
   },
@@ -307,7 +270,6 @@ export const eventTypeApi = {
   },
 
   create: async (data: FormData): Promise<ApiResponse<EventType>> => {
-    console.log('API Request:', { url: '/event-types', method: 'POST', data });
     const response = await api.post('/event-types', data, {
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -317,7 +279,6 @@ export const eventTypeApi = {
   },
 
   update: async (id: number, data: Partial<EventType>): Promise<ApiResponse<EventType>> => {
-    console.log('API Request:', { url: `/event-types/${id}`, method: 'PUT', data });
     const response = await api.post(`/event-types/${id}?_method=PUT`, data, {
       headers: {
         'Content-Type': 'multipart/form-data',
@@ -327,7 +288,6 @@ export const eventTypeApi = {
   },
 
   delete: async (id: number): Promise<void> => {
-    console.log('API Request:', { url: `/event-types/${id}`, method: 'DELETE' });
     await api.delete(`/event-types/${id}`);
   },
 
@@ -340,14 +300,18 @@ export const eventTypeApi = {
 // Booking API
 export const bookingApi = {
   getAll: async (): Promise<ApiResponse<Booking[]>> => {
-    console.log('API Request:', { url: '/bookings', method: 'GET' });
     const response = await api.get('/bookings');
     return response.data;
   },
 
   getByEventTypeAndDate: async (eventTypeId: number, date: string): Promise<ApiResponse<Booking[]>> => {
-    console.log('API Request:', { url: `/bookings/event-type/${eventTypeId}/date/${date}`, method: 'GET' });
     const response = await api.get(`/bookings/event-type/${eventTypeId}/date/${date}`);
+    return response.data;
+  },
+
+  getByEventType: async (eventTypeId: number, searchTerm?: string): Promise<ApiResponse<Booking[]>> => {
+    const params = searchTerm ? { search: searchTerm } : {};
+    const response = await api.get(`/bookings/event-type/${eventTypeId}`, { params });
     return response.data;
   },
 
@@ -357,27 +321,47 @@ export const bookingApi = {
   },
 
   getForRating: async (bookingId: string): Promise<ApiResponse<{ booking: Booking; has_rating: boolean }>> => {
-    console.log('API Request:', { url: `/bookings/${bookingId}/rating`, method: 'GET' });
     const response = await api.get(`/bookings/${bookingId}/rating`);
     return response.data;
   },
 
+  getByCheckinToken: async (token: string): Promise<ApiResponse<Booking>> => {
+    const response = await api.get(`/checkin/${token}/status`);
+    return response.data;
+  },
+
+  confirmByToken: async (token: string): Promise<ApiResponse<Booking>> => {
+    const response = await publicApi.get(`/bookings/confirm`, { params: { token } });
+    return response.data;
+  },
+
   create: async (data: CreateBookingRequest): Promise<ApiResponse<Booking>> => {
-    console.log('API Request:', { url: '/bookings', method: 'POST', data });
     const response = await api.post('/bookings', data);
     return response.data;
   },
 
-  update: async (id: number, data: { status: 'confirmed' | 'cancelled' | 'rescheduled' }): Promise<ApiResponse<Booking>> => {
-    console.log('API Request:', { url: `/bookings/${id}`, method: 'PUT', data });
+
+  update: async (id: number, data: { status: 'pending' | 'paid' | 'confirmed' | 'cancelled' | 'rescheduled' | 'completed' }): Promise<ApiResponse<Booking>> => {
     const response = await api.put(`/bookings/${id}`, data);
     return response.data;
   },
 
   delete: async (id: number): Promise<void> => {
-    console.log('API Request:', { url: `/bookings/${id}`, method: 'DELETE' });
     await api.delete(`/bookings/${id}`);
   },
+
+  getCheckInUrl: async (id: number): Promise<ApiResponse<{
+    booking_id: number;
+    checkin_token: string;
+    checkin_url: string;
+    booker_name: string;
+    booker_email: string;
+    is_checked_in: boolean;
+  }>> => {
+    const response = await api.get(`/bookings/${id}/checkin-url`);
+    return response.data;
+  },
+
 };
 
 // Availability API
@@ -404,7 +388,6 @@ export const availabilityApi = {
     updated_at: string;
   }>> => {
     const response = await api.get('/availabilities');
-    console.log('API Response:', response);
     return response.data;
   },
 
@@ -426,7 +409,6 @@ export const availabilityApi = {
     timezone: string;
   }): Promise<ApiResponse<void>> => {
     const response = await api.post('/availabilities', data);
-    console.log('Update Response:', response);
     return response.data;
   },
 };
@@ -434,13 +416,11 @@ export const availabilityApi = {
 // Rating API
 export const ratingApi = {
   submit: async (bookingId: string, data: { rating: number; comment?: string }): Promise<ApiResponse<any>> => {
-    console.log('API Request:', { url: `/ratings/${bookingId}`, method: 'POST', data });
     const response = await publicApi.post(`/ratings/${bookingId}`, data);
     return response.data;
   },
 
   getHostRatings: async (hostId: string): Promise<ApiResponse<any>> => {
-    console.log('API Request:', { url: `/ratings/host/${hostId}`, method: 'GET' });
     const response = await publicApi.get(`/ratings/host/${hostId}`);
     return response.data;
   },
@@ -461,7 +441,35 @@ export const liblinkApi = {
   },
 };
 
-export { api }; 
+// Check-in API (yêu cầu authentication - host only)
+export const checkInApi = {
+  checkIn: async (bookingId: string, data: {
+    attendee_email?: string;
+    email?: string;
+  }): Promise<ApiResponse<any>> => {
+    // ✅ Use api (with auth token) instead of publicApi
+    const response = await api.post(`/bookings/${bookingId}/checkin`, data);
+    return response.data;
+  },
+
+  checkInByToken: async (token: string): Promise<ApiResponse<any>> => {
+    // ✅ Use api (with auth token) instead of publicApi
+    const response = await api.post(`/checkin/${token}`);
+    return response.data;
+  },
+
+  bulkCheckIn: async (bookingIds: string[]): Promise<ApiResponse<any>> => {
+    // ✅ Bulk check-in multiple bookings (for hosts)
+    const response = await api.post('/bookings/bulk-checkin', { booking_ids: bookingIds });
+    return response.data;
+  },
+
+  bulkConfirmPayment: async (bookingIds: string[]): Promise<ApiResponse<any>> => {
+    // ✅ Bulk confirm payment for multiple bookings (for hosts)
+    const response = await api.post('/bookings/bulk-confirm-payment', { booking_ids: bookingIds });
+    return response.data;
+  },
+};
 
 // Admin API
 export const adminApi = {
@@ -478,3 +486,5 @@ export const adminApi = {
     return response.data;
   },
 };
+
+export { api };
