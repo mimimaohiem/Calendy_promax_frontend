@@ -51,14 +51,33 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      await login(email, password);
-
-      // Check for returnUrl in query params
+      const { user, token } = await login(email, password);
+      
+      // Sau khi login, fetch lại /user để chắc chắn có role từ backend
+      let resolvedUser = user;
+      try {
+        const me = await authApi.getUser();
+        if (me.status === 'success' && me.data) {
+          resolvedUser = me.data as any;
+        }
+      } catch {}
+      
+      // Lưu trữ cho trang /admin đang kiểm tra localStorage
+      try {
+        localStorage.setItem('token', token);
+        if ((resolvedUser as any)?.role) {
+          localStorage.setItem('role', (resolvedUser as any).role as string);
+        }
+      } catch {}
+      
+      // Check for returnUrl in query params first
       const searchParams = new URLSearchParams(window.location.search);
       const returnUrl = searchParams.get('returnUrl');
 
       if (returnUrl) {
         router.push(decodeURIComponent(returnUrl));
+      } else if ((resolvedUser as any)?.role === 'admin') {
+        router.push('/admin');
       } else {
         router.push('/dashboard');
       }
@@ -78,6 +97,7 @@ export default function LoginPage() {
   };
 
   const handleGoogleLogin = async () => {
+    
     if (googleLoginInitiated) {
       return;
     }

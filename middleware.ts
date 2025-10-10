@@ -25,10 +25,15 @@ const publicPaths = [
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Redirect root path to dashboard if authenticated
+  // Redirect root path to dashboard if authenticated (ưu tiên admin về /admin)
   if (pathname === '/') {
     const token = request.cookies.get('token');
     if (token) {
+      // đọc role từ cookie nếu backend set; nếu không có, vẫn về /dashboard
+      const role = request.cookies.get('role')?.value;
+      if (role === 'admin') {
+        return NextResponse.redirect(new URL('/admin', request.url));
+      }
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
   }
@@ -46,12 +51,44 @@ export function middleware(request: NextRequest) {
   // Kiểm tra token cho các route khác
   const token = request.cookies.get('token');
   const isAuthPage = pathname.startsWith('/auth');
+  const isAdminPage = pathname.startsWith('/admin');
+  const isDashboardPage = pathname.startsWith('/dashboard');
+
+  // Chặn admin truy cập dashboard - redirect về /admin
+  if (isDashboardPage && token) {
+    const role = request.cookies.get('role')?.value;
+    if (role === 'admin') {
+      return NextResponse.redirect(new URL('/admin', request.url));
+    }
+  }
+
+  // Bảo vệ admin routes - chỉ cho phép admin truy cập
+  if (isAdminPage) {
+    if (!token) {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+    
+    const role = request.cookies.get('role')?.value;
+    if (role !== 'admin') {
+      // Không phải admin → redirect về dashboard ngay lập tức
+      return NextResponse.redirect(new URL('/dashboard', request.url));
+    }
+
+    // Nếu admin truy cập /admin root → chuyển sang /admin/events
+    if (pathname === '/admin') {   
+      return NextResponse.redirect(new URL('/admin/events', request.url));
+    }
+  }
 
   if (!token && !isAuthPage) {
     return NextResponse.redirect(new URL('/landing', request.url));
   }
 
   if (token && isAuthPage) {
+    const role = request.cookies.get('role')?.value;
+    if (role === 'admin') {
+      return NextResponse.redirect(new URL('/admin', request.url));
+    }
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 

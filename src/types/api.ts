@@ -18,6 +18,7 @@ export interface User {
   google_id?: string;
   telegram_chat_id?: string;
   auth_providers?: AuthProvider[];
+  role?: 'admin' | 'user';
   created_at: string;
   updated_at: string;
 }

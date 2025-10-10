@@ -41,6 +41,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setToken(null);
     deleteCookie('token');
+    deleteCookie('role');
+    try {
+      localStorage.removeItem('role');
+    } catch (storageError) {
+      console.warn('Unable to clear stored role:', storageError);
+    }
     
     console.log('After Clearing - Cookies:', document.cookie);
     console.log('Auth data cleared');
@@ -71,6 +77,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await authApi.getUser();
       if (response.status === 'success' && response.data) {
         setUser(response.data);
+        const role = response.data.role;
+        if (role) {
+          setCookie('role', role, cookieOptions);
+          try {
+            localStorage.setItem('role', role);
+          } catch (storageError) {
+            console.warn('Unable to persist role to storage:', storageError);
+          }
+        } else {
+          deleteCookie('role');
+          try {
+            localStorage.removeItem('role');
+          } catch (storageError) {
+            console.warn('Unable to clear stored role:', storageError);
+          }
+        }
         console.log('User data fetched:', response.data);
       }
     } catch (error) {
@@ -132,6 +154,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
       
       setCookie('token', token, cookieOptions);
+      if (user.role) {
+        setCookie('role', user.role, cookieOptions);
+        try {
+          localStorage.setItem('role', user.role);
+        } catch (storageError) {
+          console.warn('Unable to persist role to storage:', storageError);
+        }
+      } else {
+        deleteCookie('role');
+        try {
+          localStorage.removeItem('role');
+        } catch (storageError) {
+          console.warn('Unable to clear stored role:', storageError);
+        }
+      }
       
       // Get return URL from cookie or default to dashboard
       const returnUrl = getCookie('returnUrl') || '/dashboard';
@@ -164,6 +201,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           sameSite: 'lax' as const,
         };
         setCookie('token', response.data.token, cookieOptions);
+        if (response.data.user.role) {
+          setCookie('role', response.data.user.role, cookieOptions);
+          try {
+            localStorage.setItem('role', response.data.user.role);
+          } catch (storageError) {
+            console.warn('Unable to persist role to storage:', storageError);
+          }
+        } else {
+          deleteCookie('role');
+          try {
+            localStorage.removeItem('role');
+          } catch (storageError) {
+            console.warn('Unable to clear stored role:', storageError);
+          }
+        }
         
         // Then set auth data
         await setAuthData(response.data.token);

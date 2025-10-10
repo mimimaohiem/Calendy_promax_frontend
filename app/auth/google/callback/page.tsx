@@ -56,12 +56,13 @@ function GoogleCallbackContent() {
         if (action === 'login' && token) {
           try {
             // Store token in cookie
-            setCookie('token', token, { 
+            const cookieOptions = {
               maxAge: 60 * 60 * 24 * 7, // 7 days
               path: '/',
               secure: process.env.NODE_ENV === 'production',
-              sameSite: 'lax'
-            });
+              sameSite: 'lax' as const
+            };
+            setCookie('token', token, cookieOptions);
 
             // Get user data from API with retry
             let retries = 3;
@@ -80,6 +81,22 @@ function GoogleCallbackContent() {
 
             if (response?.status === 'success' && response.data) {
               updateUser(response.data);
+              const role = response.data.role;
+              if (role) {
+                setCookie('role', role, cookieOptions);
+                try {
+                  localStorage.setItem('role', role);
+                } catch {
+                  // ignore storage errors
+                }
+              } else {
+                deleteCookie('role');
+                try {
+                  localStorage.removeItem('role');
+                } catch {
+                  // ignore storage errors
+                }
+              }
               setSuccess('Login successful');
 
               const returnUrl = localStorage.getItem('returnUrl') || '/dashboard';
