@@ -1117,8 +1117,8 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                   </div>
                 </div>
 
-                {/* Telegram Chat ID Warning for Paid Events */}
-                {formData.is_paid && !user?.telegram_chat_id && (
+                {/* Telegram Chat ID Warning for Paid Events - COMMENTED OUT - Now using group notifications */}
+                {/* {formData.is_paid && !user?.telegram_chat_id && (
                   <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
                     <div className="flex items-start space-x-3">
                       <div className="flex-shrink-0">
@@ -1152,7 +1152,7 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
                       </div>
                     </div>
                   </div>
-                )}
+                )} */}
 
                 {/* Pricing Details - Only show when paid is selected */}
                 {formData.is_paid && (

@@ -347,8 +347,8 @@ export default function SettingsPage() {
                   </p>
                 </div>
 
-                {/* Telegram Connection */}
-                <div>
+                {/* Telegram Connection - COMMENTED OUT - Now using group notifications */}
+                {/* <div>
                   <label htmlFor="telegramChatId" className="block text-sm font-medium text-gray-700 mb-1">
                     Telegram Chat ID
                   </label>
@@ -419,7 +419,7 @@ export default function SettingsPage() {
                       ✅ Telegram connected! You'll receive booking notifications.
                     </div>
                   )}
-                </div>
+                </div> */}
 
                 {/* Save Button */}
                 <div>
