@@ -472,6 +472,17 @@ export default function GroupBookingPage() {
     e.preventDefault();
     if (!eventType || !selectedDate || !selectedTime) return;
 
+    // Block booking if event is inactive
+    if (eventType.status === false) {
+      setModal({
+        isOpen: true,
+        title: 'Event Inactive',
+        message: 'This event is inactive and not available for booking.',
+        type: 'error'
+      });
+      return;
+    }
+
     // Check if event has already started
     if (eventType.scheduled_time) {
       const eventDateTime = new Date(eventType.scheduled_time);
@@ -500,6 +511,17 @@ export default function GroupBookingPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!eventType || !selectedDate || !selectedTime) return;
+
+    // Block booking if event is inactive
+    if (eventType.status === false) {
+      setModal({
+        isOpen: true,
+        title: 'Event Inactive',
+        message: 'This event is inactive and not available for booking.',
+        type: 'error'
+      });
+      return;
+    }
 
     // Check if event has already started
     if (eventType.scheduled_time) {
@@ -975,7 +997,8 @@ export default function GroupBookingPage() {
                     eventType.type === 'one_on_one' && (!selectedDate || (!selectedTime && !isCustomTime)) || 
                     isSubmitting || 
                     (eventType.type === 'group' && (eventType.max_participants || 0) - bookings.length <= 0) ||
-                    (eventType.scheduled_time ? new Date() >= new Date(eventType.scheduled_time) : false)
+                    (eventType.scheduled_time ? new Date() >= new Date(eventType.scheduled_time) : false) ||
+                    eventType.status === false
                   }
                   isLoading={isSubmitting}
                 >

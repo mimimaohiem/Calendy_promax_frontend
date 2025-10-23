@@ -20,6 +20,12 @@ const publicPaths = [
   '/event/',
   '/about',
   '/help',
+  '/checkin',
+];
+
+// Dynamic routes that should be public (liblink pages)
+const dynamicPublicPatterns = [
+  /^\/[^\/]+$/,  // Match single slug routes like /bius, /username, etc (liblink pages)
 ];
 
 export function middleware(request: NextRequest) {
@@ -40,6 +46,11 @@ export function middleware(request: NextRequest) {
 
   // Check if the path is public
   if (publicPaths.some(path => pathname.startsWith(path))) {
+    return NextResponse.next();
+  }
+
+  // Check if the path matches dynamic public patterns (liblink pages)
+  if (dynamicPublicPatterns.some(pattern => pattern.test(pathname))) {
     return NextResponse.next();
   }
 

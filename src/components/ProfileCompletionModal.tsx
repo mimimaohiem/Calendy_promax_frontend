@@ -17,6 +17,8 @@ const JOB_OPTIONS = [
     'Event Planner',
     'Musician / Artist',
     'Tour guy',
+    'Home Organizer',
+    'Model / Actor',
     'Other'
 ];
 

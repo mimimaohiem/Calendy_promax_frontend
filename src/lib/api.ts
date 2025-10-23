@@ -259,6 +259,11 @@ export const eventTypeApi = {
     return response.data;
   },
 
+  getActiveForLiblink: async (): Promise<ApiResponse<EventType[]>> => {
+    const response = await api.get('/event-types/active-for-liblink');
+    return response.data;
+  },
+
   getBySlug: async (slug: string): Promise<ApiResponse<EventType>> => {
     const response = await api.get(`/event-types/slug/${slug}`);
     return response.data;
@@ -293,6 +298,14 @@ export const eventTypeApi = {
 
   updateAvailabilityRules: async (id: number, availabilityRules: any) => {
     const response = await api.post(`/event-types/${id}/availability-rules`, availabilityRules);
+    return response.data;
+  },
+  toggleStatus: async (id: number, status: boolean): Promise<ApiResponse<any>> => {
+    const response = await api.post(`/event-types/${id}/toggle-status`, { status });
+    return response.data;
+  },
+  finish: async (id: number): Promise<ApiResponse<{ event_type_id: number; bookings_processed: number; rating_emails_sent: number }>> => {
+    const response = await api.post(`/event-types/${id}/finish`);
     return response.data;
   },
 };

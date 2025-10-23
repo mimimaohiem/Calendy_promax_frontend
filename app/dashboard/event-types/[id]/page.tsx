@@ -109,8 +109,6 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
     bank_account_number: '',
   });
   const isFirstRender = useRef(true);
-  const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [currentBannerUrl, setCurrentBannerUrl] = useState<string | null>(null);
 
@@ -222,6 +220,29 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
           }
         }
 
+        // Format scheduled_time for datetime-local input
+        let formattedScheduledTime = null;
+        if (eventType.scheduled_time) {
+          // Convert ISO string to datetime-local format (YYYY-MM-DDTHH:mm)
+          const date = new Date(eventType.scheduled_time);
+          formattedScheduledTime = date.toISOString().slice(0, 16);
+        }
+
+        // Format recurring_end_date for date input (YYYY-MM-DD)
+        let formattedRecurringEndDate = null;
+        if (eventType.recurring_end_date) {
+          // If it's already in YYYY-MM-DD format, use it directly
+          if (typeof eventType.recurring_end_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(eventType.recurring_end_date)) {
+            formattedRecurringEndDate = eventType.recurring_end_date;
+          } else {
+            // Convert to YYYY-MM-DD format
+            const date = new Date(eventType.recurring_end_date);
+            if (!isNaN(date.getTime())) {
+              formattedRecurringEndDate = date.toISOString().split('T')[0];
+            }
+          }
+        }
+
         setFormData({
           name: eventType.name,
           duration: eventType.duration,
@@ -230,13 +251,13 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
           description: eventType.description || '',
           type: eventType.type,
           max_participants: eventType.max_participants || 2,
-          scheduled_time: eventType.scheduled_time || null,
+          scheduled_time: formattedScheduledTime,
           days: availableDays,
           startTime: startTime,
           endTime: endTime,
           banner: null,
-          recurring_type: eventType.recurrence_type || 'none',
-          recurring_end_date: eventType.recurrence_end_date || null,
+          recurring_type: eventType.recurring_type || 'none',
+          recurring_end_date: formattedRecurringEndDate,
           // Pricing fields - set defaults for existing events
           is_paid: (eventType as any).is_paid || false,
           price: (eventType as any).price || 100000,
@@ -557,102 +578,13 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
 
   // Cleanup preview URL when component unmounts
   useEffect(() => {
-    return (
-      
-) => {
+    return () => {
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
       }
     };
   }, [previewUrl]);
 
-  const isDayAvailable = (day: number, dayOfWeek: number, date: Date) => {
-    if (!availability) return false;
-    
-    // Format date to YYYY-MM-DD in the event timezone
-    const formatter = new Intl.DateTimeFormat('en-CA', { 
-      year: 'numeric', 
-      month: '2-digit', 
-      day: '2-digit',
-      timeZone: availability.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone
-    });
-    const dateString = formatter.format(date);
-
-    // Check if it's a holiday - return false if it is
-    if (availability.holidays.some(holiday => holiday.date === dateString)) {
-      return false;
-    }
-
-    // Check if there's a date-specific override
-    const dateSpecific = availability.date_specific.find(d => d.date === dateString);
-    if (dateSpecific) return dateSpecific.available;
-
-    // Check weekly availability
-    const weeklyDay = availability.weekly.find(w => w.day === dayOfWeek);
-    return weeklyDay?.available || false;
-  };
-
-  const getDaysInMonth = (date: Date) => {
-    return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-  };
-
-  const getFirstDayOfMonth = (date: Date) => {
-    return new Date(date.getFullYear(), date.getMonth(), 1).getDay();
-  };
-
-  const handlePrevMonth = () => {
-    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1));
-  };
-
-  const handleNextMonth = () => {
-    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1));
-  };
-
-  const renderCalendar = () => {
-    const daysInMonth = getDaysInMonth(currentMonth);
-    const firstDayOfMonth = getFirstDayOfMonth(currentMonth);
-    const days = [];
-
-    // Add empty cells for days before the first day of the month
-    for (let i = 0; i < firstDayOfMonth; i++) {
-      days.push(<div key={`empty-${i}`} className="w-8 h-8"></div>);
-    }
-
-    // Add cells for each day of the month
-    for (let day = 1; day <= daysInMonth; day++) {
-      const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day);
-      const dayOfWeek = date.getDay();
-      const isAvailable = isDayAvailable(day, dayOfWeek, date);
-      const isSelected = selectedDate && 
-        selectedDate.getDate() === day && 
-        selectedDate.getMonth() === currentMonth.getMonth() && 
-        selectedDate.getFullYear() === currentMonth.getFullYear();
-
-      days.push(
-        <button
-          key={day}
-          type="button"
-          onClick={() => isAvailable && handleDateSelect(date)}
-          className={cn(
-            'px-2 py-1 rounded-full transition-colors',
-            isAvailable
-              ? 'bg-blue-100 text-blue-700 hover:bg-blue-200 cursor-pointer'
-              : 'text-gray-400 cursor-not-allowed',
-            isSelected && 'bg-blue-600 text-white hover:bg-blue-700'
-          )}
-          disabled={!isAvailable}
-        >
-          {day}
-        </button>
-      );
-    }
-
-    return days;
-  };
-
-  const handleDateSelect = (date: Date) => {
-    setSelectedDate(date);
-  };
 
   if (isLoading) {
     return (
@@ -693,86 +625,10 @@ export default function EventTypePage({ params }: { params: { id: string } }) {
         </div>
       )}
 
-      {/* Main content: two columns */}
-      <div className="flex-1 flex flex-col md:flex-row gap-8 px-8 py-8 max-w-7xl mx-auto w-full">
-        {/* Left: Preview */}
-        <div className="w-full md:w-2/3 lg:w-3/5">
-                      <div className="bg-white rounded-lg shadow p-0 md:p-0 border">
-              <div className="bg-[#669999] text-white text-sm px-4 py-2 rounded-t-lg">
-                This is a preview. To book an event, share the link with your invitees.
-              </div>
-              <div className="flex flex-col md:flex-row">
-                {/* Event Info */}
-                <div className="flex-1 p-6 border-r border-gray-100 overflow-hidden">
-                  {/* Banner Image */}
-                  {(previewUrl || currentBannerUrl) && (
-                    <div className="mb-4 flex justify-center">
-                      <img 
-                        src={previewUrl || currentBannerUrl || ''} 
-                        alt="Event banner" 
-                        className="w-full max-w-sm rounded-lg shadow-sm object-cover"
-                        style={{ aspectRatio: '9/16' }}
-                      />
-                    </div>
-                  )}
-                <div className="mb-4">
-                  <div className="text-gray-700 font-medium">{user?.name || 'Loading...'}</div>
-                  <div className="text-2xl font-bold mt-1 break-words">{formData.name || 'New Meeting'}</div>
-                  <div className="flex items-center gap-2 text-gray-500 mt-2">
-                    <span>🕒 {formData.duration} min</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-gray-500 mt-1">
-                    <span>{formData.location === 'google_meet' ? 'Google Meet' : 'Offline'}</span>
-                  </div>
-                  {formData.description && (
-                    <div className="mt-4 text-gray-600 break-words whitespace-pre-wrap max-h-24 overflow-y-auto">
-                      {formData.description}
-                    </div>
-                  )}
-                </div>
-              </div>
-              {/* Calendar Mockup */}
-              <div className="flex-1 p-6">
-                <div className="text-center font-medium mb-2">Select a Date & Time</div>
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-gray-700 font-semibold">
-                      {currentMonth.toLocaleString('default', { month: 'long', year: 'numeric' })}
-                    </span>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={handlePrevMonth}
-                        className="text-gray-400 hover:text-gray-600"
-                      >
-                        &lt;
-                      </button>
-                      <button
-                        onClick={handleNextMonth}
-                        className="text-gray-400 hover:text-gray-600"
-                      >
-                        &gt;
-                      </button>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-7 gap-1 text-xs text-gray-500 mb-2">
-                    {daysOfWeek.map(day => (
-                      <span key={day.value}>{day.label}</span>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-7 gap-1 text-sm">
-                    {renderCalendar()}
-                  </div>
-                  <div className="mt-4 text-xs text-gray-500 text-center">
-                    Available days are highlighted in blue
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Form */}
-        <div className="w-full md:w-1/3 lg:w-2/5">
+      {/* Main content: form only */}
+      <div className="flex-1 px-8 py-8 max-w-4xl mx-auto w-full">
+        {/* Form */}
+        <div className="w-full">
           <form id="event-type-form" onSubmit={handleSubmit} className="space-y-6">
             {/* Event Type */}
             <Card>

@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { Card, Loading, Button, Input } from "@/components/common";
 import { cn } from "@/utils/cn";
 import { liblinkApi, bookingApi } from "@/lib/api";
+import PaymentQRCode from "@/components/PaymentQRCode";
 
 export default function LiblinkPublicPage() {
   const { slug } = useParams();
@@ -31,7 +32,8 @@ export default function LiblinkPublicPage() {
     booker_email: "",
     booker_phone: "",
   });
-  const [bookingStep, setBookingStep] = useState<'time' | 'info'>('time');
+  const [bookingStep, setBookingStep] = useState<'time' | 'info' | 'payment'>('time');
+  const [createdBooking, setCreatedBooking] = useState<any>(null);
 
   const timeToMinutes = (timeString: string) => {
     const [h, m] = timeString.split(":").map(Number);
@@ -89,12 +91,10 @@ export default function LiblinkPublicPage() {
       const eventTimezone = avail?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
       const tzFormatter = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: eventTimezone });
       const selectedDateString = tzFormatter.format(date);
-      console.log('[Liblink] loadTimeSlots -> selectedDateString', selectedDateString, 'timezone', eventTimezone);
 
       // Fetch existing bookings for that date
       const res = await bookingApi.getByEventTypeAndDate(oneToOneEvent.id, selectedDateString);
       const existing = new Set((res.status === 'success' && res.data ? res.data : []).map((b: any) => (b.selected_time || '').substring(0,5)));
-      console.log('[Liblink] existing bookings starts', Array.from(existing));
 
       // Determine applicable ranges by availability_rules (holidays -> no slots; date_specific overrides weekly)
       const isHoliday = Array.isArray(avail?.holidays) && avail.holidays.some((h: any) => h?.date === selectedDateString);
@@ -106,7 +106,6 @@ export default function LiblinkPublicPage() {
         const dayOfWeek = tzDate.getDay();
         const weekly = Array.isArray(avail?.weekly) ? avail.weekly : [];
         const weeklyDay = weekly.find((w: any) => (typeof w?.day === 'string' ? parseInt(w.day) : w?.day) === dayOfWeek);
-        console.log('[Liblink] weeklyDay', weeklyDay);
 
         if (dateSpecific) {
           // If date-specific is available but no ranges provided → fallback to weekly ranges or full day
@@ -127,7 +126,6 @@ export default function LiblinkPublicPage() {
 
       // Normalize ranges from any form into array of {start,end}
       const normalizedRanges = coerceRangesToArray(timeRanges).filter((r) => r && r.start && r.end);
-      console.log('[Liblink] normalizedRanges', normalizedRanges);
 
       // Build slots at event duration granularity, and filter past slots if selected date is today in event TZ
       const slots: { start: string; end: string; isAvailable: boolean }[] = [];
@@ -155,7 +153,6 @@ export default function LiblinkPublicPage() {
           startMin += duration;
         }
       });
-      console.log('[Liblink] generated slots (total/available)', slots.length, slots.filter(s => s.isAvailable).length, slots);
       setTimeSlots(slots);
     } catch (e) {
       setTimeSlots([]);
@@ -169,9 +166,31 @@ export default function LiblinkPublicPage() {
     setBookingForm(prev => ({ ...prev, [name]: value }));
   };
 
-  const submitInlineBooking = async (e: React.FormEvent) => {
+  const handleInfoSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Validate form
+    if (!bookingForm.booker_name || !bookingForm.booker_email || !bookingForm.booker_phone) {
+      setBookingError('Please fill all fields');
+      return;
+    }
+
+    // If event is paid, go to payment step
+    if (oneToOneEvent?.is_paid) {
+      setBookingStep('payment');
+    } else {
+      // For free events, create booking immediately
+      submitInlineBooking();
+    }
+  };
+
+  const submitInlineBooking = async () => {
     if (!oneToOneEvent || !selectedDate || !selectedTime) return;
+
+    // Block booking if event is inactive
+    if (oneToOneEvent.status === false) {
+      setBookingError('This event is inactive and not available for booking.');
+      return;
+    }
 
     // Prevent booking past time
     const dt = new Date(`${selectedDate.toLocaleDateString('en-CA')}T${selectedTime}`);
@@ -193,7 +212,16 @@ export default function LiblinkPublicPage() {
       };
       const res = await bookingApi.create(payload);
       if (res.status === 'success') {
-        setIsBookingModalOpen(false);
+        setCreatedBooking(res.data);
+        // For free events, close modal
+        if (!oneToOneEvent.is_paid) {
+          setIsBookingModalOpen(false);
+          // Reset form
+          setBookingForm({ booker_name: "", booker_email: "", booker_phone: "" });
+          setSelectedDate(null);
+          setSelectedTime(null);
+          setBookingStep('time');
+        }
       } else {
         setBookingError(res.message || 'Booking failed.');
       }
@@ -374,7 +402,7 @@ export default function LiblinkPublicPage() {
         </div>
         <div className="mb-6">
           <h3 className="font-semibold text-lg mb-2">About</h3>
-              <div className="text-base text-gray-600 whitespace-pre-line">{about || "No about info yet."}</div>
+              <div className="text-base text-gray-600 whitespace-pre-line break-words overflow-wrap-anywhere">{about || "No about info yet."}</div>
         </div>
           <div className="mb-6">
             <h3 className="font-semibold text-lg mb-2">Upcoming Events</h3>
@@ -447,7 +475,7 @@ export default function LiblinkPublicPage() {
               )}
             </div>
             <div className="text-2xl font-bold text-blue-900">{user?.name}</div>
-            <div className="text-base text-gray-600 mb-2">{about || "From profolio with love 💖"}</div>
+            <div className="text-base text-gray-600 mb-2 break-words overflow-wrap-anywhere">{about || "From profolio with love 💖"}</div>
             <div className="flex flex-wrap gap-2 justify-center mb-2">
               {previewData.social_links?.instagram && (
                 <a href={previewData.social_links.instagram} target="_blank" rel="noopener noreferrer" className="inline-block"><img src="/images/insta-gradient.png" alt="Instagram" className="w-10 h-10 rounded-lg" /></a>
@@ -468,7 +496,7 @@ export default function LiblinkPublicPage() {
             {/* About section */}
             <div className="w-full max-w-xl mx-auto mb-6">
               <h3 className="font-semibold text-lg mb-2 text-blue-900 text-left">About</h3>
-              <div className="text-base text-gray-700 whitespace-pre-line bg-white/70 rounded-xl p-4 shadow-inner text-left">{about || "No about info yet."}</div>
+              <div className="text-base text-gray-700 whitespace-pre-line break-words overflow-wrap-anywhere bg-white/70 rounded-xl p-4 shadow-inner text-left">{about || "No about info yet."}</div>
             </div>
             {/* Upcoming Events section */}
             <div className="w-full max-w-xl mx-auto mb-6">
@@ -549,7 +577,7 @@ export default function LiblinkPublicPage() {
               )}
             </div>
             <div className="text-2xl font-bold text-gray-900">{user?.name}</div>
-            <div className="text-base text-gray-600 mb-2">{about || "Welcome to my minimal profile!"}</div>
+            <div className="text-base text-gray-600 mb-2 break-words overflow-wrap-anywhere">{about || "Welcome to my minimal profile!"}</div>
             <div className="flex flex-wrap gap-2 justify-center mb-2">
               {previewData.social_links?.instagram && (
                 <a href={previewData.social_links.instagram} target="_blank" rel="noopener noreferrer" className="inline-block"><img src="/images/insta-gradient.png" alt="Instagram" className="w-10 h-10 rounded-lg" /></a>
@@ -643,7 +671,7 @@ export default function LiblinkPublicPage() {
             }
           }}
         >
-          <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md mx-4">
+          <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto">
             <div className="text-lg font-semibold mb-2">Book a meeting</div>
             <div className="text-sm text-gray-600 mb-4">
               {selectedDate?.toLocaleDateString()} {selectedTime && `• ${new Date(`2000-01-01T${selectedTime}`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })} - ${calculateEndTime(selectedTime)}`}
@@ -667,6 +695,16 @@ export default function LiblinkPublicPage() {
                 >
                   Your Info
                 </button>
+                {oneToOneEvent?.is_paid && (
+                  <button
+                    type="button"
+                    onClick={() => bookingForm.booker_name && bookingForm.booker_email && bookingForm.booker_phone && setBookingStep('payment')}
+                    className={cn("px-3 py-2 text-sm", bookingStep === 'payment' ? 'border-b-2 border-blue-600 text-blue-700' : 'text-gray-500', (!bookingForm.booker_name || !bookingForm.booker_email || !bookingForm.booker_phone) && 'cursor-not-allowed')}
+                    disabled={!bookingForm.booker_name || !bookingForm.booker_email || !bookingForm.booker_phone}
+                  >
+                    Payment
+                  </button>
+                )}
               </div>
 
               {bookingStep === 'time' && (
@@ -696,7 +734,7 @@ export default function LiblinkPublicPage() {
               )}
             </div>
             {bookingStep === 'info' && (
-              <form onSubmit={submitInlineBooking} className="space-y-3">
+              <form onSubmit={handleInfoSubmit} className="space-y-3">
                 <Input
                   label="Your Name"
                   name="booker_name"
@@ -727,11 +765,91 @@ export default function LiblinkPublicPage() {
                   <Button type="button" variant="secondary" onClick={() => setIsBookingModalOpen(false)}>
                     Cancel
                   </Button>
-                  <Button className="btn btn-primary" variant="secondary" type="submit" disabled={!selectedTime || bookingSubmitting} isLoading={bookingSubmitting}>
-                    {oneToOneEvent?.is_paid ? 'Confirm Payment Transfer' : 'Book Now'}
+                  <Button className="btn btn-primary" variant="secondary" type="submit" disabled={!selectedTime}>
+                    {oneToOneEvent?.is_paid ? 'Continue to Payment' : 'Book Now'}
                   </Button>
                 </div>
               </form>
+            )}
+            {bookingStep === 'payment' && oneToOneEvent && (
+              <div className="space-y-4">
+                {!createdBooking ? (
+                  <>
+
+                    <PaymentQRCode
+                      bankName={oneToOneEvent.bank_name || ''}
+                      bankAccountName={oneToOneEvent.bank_account_name || ''}
+                      bankAccountNumber={oneToOneEvent.bank_account_number || ''}
+                      amount={parseFloat(oneToOneEvent.price || '0')}
+                      currency={oneToOneEvent.currency || 'VND'}
+                      eventName={oneToOneEvent.name || ''}
+                      guestName={bookingForm.booker_name}
+                      guestEmail={bookingForm.booker_email}
+                      guestPhone={bookingForm.booker_phone}
+                    />
+
+
+                    {bookingError && <div className="text-sm text-red-600">{bookingError}</div>}
+
+                    <div className="flex gap-2 justify-end pt-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setBookingStep('info')}
+                      >
+                        Back
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="btn btn-primary"
+                        onClick={submitInlineBooking}
+                        disabled={bookingSubmitting}
+                        isLoading={bookingSubmitting}
+                      >
+                        Book Now
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  // Show success message after booking created
+                  <>
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                      <div className="flex items-start">
+                        <div className="flex-shrink-0">
+                          <svg className="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                          </svg>
+                        </div>
+                        <div className="ml-3">
+                          <h3 className="text-sm font-medium text-green-800">Booking Created Successfully!</h3>
+                          <div className="mt-2 text-sm text-green-700">
+                            <p>Your booking has been created. The host will confirm once payment is verified.</p>
+                            <p className="mt-1">You will receive a confirmation email shortly.</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2 justify-end pt-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => {
+                          setIsBookingModalOpen(false);
+                          setBookingForm({ booker_name: "", booker_email: "", booker_phone: "" });
+                          setSelectedDate(null);
+                          setSelectedTime(null);
+                          setBookingStep('time');
+                          setCreatedBooking(null);
+                        }}
+                      >
+                        Done
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </div>
             )}
           </div>
         </div>

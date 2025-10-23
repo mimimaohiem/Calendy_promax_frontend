@@ -183,14 +183,15 @@ export default function LiblinkPage() {
   const fetchEventTypes = async () => {
     setEventTypesLoading(true);
     try {
-      const data = await eventTypeApi.getAll();
+      const data = await eventTypeApi.getActiveForLiblink();
       if (data.status === "success" && data.data) {
+        
         setEventTypes(data.data);
         setGroupEvents(data.data.filter((e: any) => e.type === 'group'));
         setOneToOneEvents(data.data.filter((e: any) => e.type === 'one_on_one'));
       }
     } catch (e) {
-      // ignore error for now
+      console.error('Error fetching active events:', e);
     } finally {
       setEventTypesLoading(false);
     }
@@ -234,7 +235,6 @@ export default function LiblinkPage() {
     setSaving(true);
     setError("");
     try {
-      // Lưu các event đã chọn vào liblink.events
       const events = [
         ...groupEvents.filter(e => selectedGroupEvents.includes(e.id)).map(e => ({ id: e.id, type: 'group', name: e.name })),
         ...(selectedOneToOneEvent
@@ -309,7 +309,20 @@ export default function LiblinkPage() {
           <h2 className="text-xl font-bold mb-4">Edit Liblink</h2>
           <div className="mb-6">
             <h3 className="font-semibold text-lg mb-2">About</h3>
-            <Textarea value={about} onChange={e => setAbout(e.target.value)} rows={4} />
+            <Textarea
+              value={about}
+              onChange={e => {
+                if (e.target.value.length <= 250) {
+                  setAbout(e.target.value);
+                }
+              }}
+              rows={4}
+            />
+            <div className={`text-xs mt-1 ${
+              about.length > 250 ? 'text-red-500' : 'text-gray-500'
+            }`}>
+              {about.length}/250 characters
+            </div>
           </div>
           <div className="mb-6">
             <h3 className="font-semibold text-lg mb-2">Social Links</h3>
@@ -360,16 +373,6 @@ export default function LiblinkPage() {
                   <span>{event.name}</span>
                 </label>
               ))}
-              <label className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="oneToOneEvent"
-                  checked={selectedOneToOneEvent === null}
-                  onChange={() => setSelectedOneToOneEvent(null)}
-                  className="form-radio" style={{ accentColor: '#00223E' }}
-                />
-                <span>No event one-to-one</span>
-              </label>
             </div>
           </div>
           <div className="mb-6">
@@ -425,7 +428,14 @@ export default function LiblinkPage() {
             </a>
             )}
           <div className="flex gap-2 justify-end">
-            <Button onClick={handleSave} isLoading={saving} className="btn btn-primary">Save</Button>
+            <Button 
+              onClick={handleSave} 
+              isLoading={saving} 
+              disabled={about.length > 250}
+              className="btn btn-primary"
+            >
+              Save
+            </Button>
           </div>
         </Card>
       </div>
@@ -483,7 +493,7 @@ export default function LiblinkPage() {
                   </div>
                   <div className="mb-6">
                     <h3 className="font-semibold text-lg mb-2">About</h3>
-                    <div className="text-base text-gray-600 whitespace-pre-line">{previewData.about || "No about info yet."}</div>
+                    <div className="text-base text-gray-600 whitespace-pre-line break-words overflow-wrap-anywhere">{previewData.about || "No about info yet."}</div>
                   </div>
                   <div className="mb-6">
                     <h3 className="font-semibold text-lg mb-2">Upcoming Events</h3>
