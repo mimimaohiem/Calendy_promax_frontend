@@ -62,8 +62,8 @@ export interface EventType {
   created_at: string;
   updated_at: string;
   banner?: string;
-  recurrence_type: 'weekly' | 'monthly' | null;
-  recurrence_end_date: string | null;
+  recurring_type: 'weekly' | 'monthly' | 'none' | null;
+  recurring_end_date: string | null;
   creator?: User;
   user?: User;
   status: boolean;

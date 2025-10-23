@@ -410,6 +410,17 @@ export default function OneToOneBookingPage() {
     e.preventDefault();
     if (!eventType || !selectedDate) return;
 
+    // Block booking if event is inactive
+    if (eventType.status === false) {
+      setModal({
+        isOpen: true,
+        title: 'Event Inactive',
+        message: 'This event is inactive and not available for booking.',
+        type: 'error'
+      });
+      return;
+    }
+
     // Check if the selected date/time has already passed
     const selectedDateTime = new Date(`${selectedDate.toLocaleDateString('en-CA')}T${isCustomTime ? formData.custom_start_time : formData.selected_time}`);
     const now = new Date();
@@ -436,6 +447,17 @@ export default function OneToOneBookingPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!eventType || !selectedDate) return;
+
+    // Block booking if event is inactive
+    if (eventType.status === false) {
+      setModal({
+        isOpen: true,
+        title: 'Event Inactive',
+        message: 'This event is inactive and not available for booking.',
+        type: 'error'
+      });
+      return;
+    }
 
     // Check if the selected date/time has already passed
     const selectedDateTime = new Date(`${selectedDate.toLocaleDateString('en-CA')}T${isCustomTime ? formData.custom_start_time : formData.selected_time}`);
@@ -858,7 +880,7 @@ export default function OneToOneBookingPage() {
                     <Button
                       type="submit"
                       className="btn btn-primary w-full text-sm sm:text-base"
-                      disabled={!selectedDate || !selectedTime || isSubmitting}
+                      disabled={!selectedDate || !selectedTime || isSubmitting || eventType.status === false}
                     >
                       {isSubmitting ? 'Confirming...' : 
                         eventType.is_paid ? 'Confirm Payment Transfer' : 'Book Now'
