@@ -1,5 +1,6 @@
 # Liblot Frontend
 
+
 This is the frontend application for the Liblot project, built with Next.js and Tailwind CSS.
 
 ## Requirements
